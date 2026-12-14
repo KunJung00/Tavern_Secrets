@@ -4,8 +4,8 @@ import { OBJECTIVES, objectiveText, isComplete, secretOf, BONUS } from '../syste
 
 const $ = id => document.getElementById(id);
 export const showScreen = name => {
-  for (const id of ['menu', 'pause', 'results']) $(id).hidden = id !== name;
-  $('hud').hidden = name === 'menu';
+  for (const id of ['menu', 'lobby', 'pause', 'results']) $(id).hidden = id !== name;
+  $('hud').hidden = name === 'menu' || name === 'lobby';
 };
 
 export function fillRecipeBook() {

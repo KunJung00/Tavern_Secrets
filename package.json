@@ -8,7 +8,8 @@
   "scripts": {
     "test": "node --test tests/*.test.js",
     "build": "node build.mjs",
-    "start": "npx --yes serve .",
+    "start": "node server/index.js",
+    "dev": "npx --yes serve .",
     "test:browser": "node tests/run-browser.mjs",
     "test:all": "npm test && npm run build && npm run test:browser"
   },
@@ -17,7 +18,8 @@
   "license": "ISC",
   "type": "module",
   "dependencies": {
-    "three": "^0.187.0"
+    "three": "^0.187.0",
+    "ws": "^8.23.2"
   },
   "devDependencies": {
     "esbuild": "^0.28.2",

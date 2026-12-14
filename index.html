@@ -33,13 +33,33 @@
       <select id="bots"><option value="1">1</option><option value="2" selected>2</option><option value="3">3</option></select>
     </label>
     <button id="play">Play</button>
+    <h3>Play online with friends (2–4)</h3>
+    <label>Your name <input id="name" maxlength="16" autocomplete="nickname"></label>
+    <label id="server-row">Server address <input id="server" placeholder="example.com:8080"></label>
+    <button id="create">Create room</button>
+    <label>Room code <input id="code" maxlength="5" autocomplete="off"></label>
+    <button id="join">Join room</button>
+    <p id="net-status" role="status"></p>
     <h3>How to play</h3>
     <p><kbd>WASD</kbd> move · <kbd>E</kbd> interact · <kbd>Q</kbd> show/hide mission · <kbd>R</kbd> recipes · <kbd>Esc</kbd> pause<br>Take an order, fetch ingredients, prepare the drink, serve it, then wash the mug.<br>Restock from the supply crates. Everyone has a secret mission.</p>
     <ul class="recipes"></ul>
   </div>
 </div>
+<div id="lobby" class="screen" hidden>
+  <div class="card"><h2>Room <span id="lobby-code"></span></h2><p>Give this code to your friends.</p>
+    <ul id="roster"></ul>
+    <label>Round length
+      <select id="room-minutes"><option value="3">3 minutes (quick test)</option><option value="10">10 minutes</option><option value="15">15 minutes</option><option value="20">20 minutes</option></select>
+    </label>
+    <label>Computer coworkers
+      <select id="room-bots"><option value="0">0</option><option value="1">1</option><option value="2">2</option><option value="3">3</option></select>
+    </label>
+    <button id="ready">Ready</button><button id="begin">Start the night</button><button id="leave">Leave room</button>
+    <p id="lobby-status" role="status"></p>
+  </div>
+</div>
 <div id="pause" class="screen" hidden>
-  <div class="card"><h2>Paused</h2><ul class="recipes"></ul><button id="resume">Resume</button><button id="quit">Main menu</button></div>
+  <div class="card"><h2 id="pause-title">Paused</h2><ul class="recipes"></ul><button id="resume">Resume</button><button id="quit">Main menu</button></div>
 </div>
 <div id="results" class="screen" hidden>
   <div class="card"><h2>Closing Time</h2><ul id="summary"></ul><h3>Secrets revealed</h3><ul id="players"></ul><button id="again">Play again</button><button id="back">Main menu</button></div>

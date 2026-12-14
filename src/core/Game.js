@@ -6,6 +6,8 @@ import { createState } from './GameState.js';
 import { assignObjectives } from '../systems/ObjectiveSystem.js';
 import { Effects } from '../world/Effects.js';
 import { updateRound } from '../systems/RoundSystem.js';
+import { movePlayer } from '../systems/MovementSystem.js';
+import { OnlineView } from '../net/OnlineView.js';
 import { findInteraction } from '../systems/InteractionSystem.js';
 import { GameHUD } from '../ui/GameHUD.js';
 import { showScreen, showResults } from '../ui/Screens.js';
@@ -30,12 +32,13 @@ export class Game {
     this.state = null;
     this.me = 'p1';              // the player this screen belongs to
     this.paused = false;
+    this.online = null;          // set while the server runs the round
     this.time = 0;
     this.resize();
     addEventListener('resize', () => this.resize());
     addEventListener('keydown', e => this.onKey(e));
     addEventListener('keyup', e => this.held.delete(e.code));
-    addEventListener('blur', () => this.held.clear());
+    addEventListener('blur', () => { this.held.clear(); this.online?.stop(); });
   }
 
   resize() {
@@ -44,9 +47,21 @@ export class Game {
   }
 
   start(options) {
-    this.state = createState(options);
-    this.me = this.hud.me = 'p1';
-    assignObjectives(this.state);
+    this.online = null;
+    const state = createState(options);
+    assignObjectives(state);
+    this.begin(state, 'p1');
+  }
+
+  // A round simulated elsewhere: `view` is what the server lets this player know.
+  joinOnline(net, view, me) {
+    this.online = new OnlineView(net, movePlayer);
+    this.begin(view, me);
+  }
+
+  begin(state, me) {
+    this.state = state;
+    this.me = this.hud.me = me;
     this.effects.clear();
     this.removeCharacters();
     this.hud.clear();
@@ -55,7 +70,7 @@ export class Game {
     showScreen(null);
   }
 
-  quit() { this.effects.clear(); this.setDark(false); this.removeCharacters(); this.state = null; this.hud.clear(); showScreen('menu'); }
+  quit() { this.online = null; this.effects.clear(); this.setDark(false); this.removeCharacters(); this.state = null; this.hud.clear(); showScreen('menu'); }
 
   removeCharacter(key) {
     const { root } = this.characters.get(key);
@@ -69,6 +84,8 @@ export class Game {
     if (!this.state || this.state.phase === 'over') return;
     this.paused = force ?? !this.paused;
     this.held.clear();
+    this.online?.stop();
+    document.getElementById('pause-title').textContent = this.online ? 'Menu (the round keeps going)' : 'Paused';
     showScreen(this.paused ? 'pause' : null);
   }
 
@@ -78,7 +95,13 @@ export class Game {
     if (KEYS[e.code]) { this.held.add(e.code); e.preventDefault(); }
     if (e.code === 'KeyR' && !e.repeat && !e.ctrlKey && !e.metaKey) this.hud.toggleBook();
     if (e.code === 'KeyQ' && !e.repeat) this.hud.toggleMission();
-    if (e.code === 'KeyE' && !e.repeat) findInteraction(this.state, this.player())?.run?.();
+    if (e.code === 'KeyE' && !e.repeat) this.interact();
+  }
+
+  interact() {
+    const action = findInteraction(this.state, this.player());
+    if (!action?.run) return;
+    if (this.online) this.online.act(action.key, this.input()); else action.run();
   }
 
   player() { return this.state.players.find(p => p.id === this.me); }
@@ -115,11 +138,26 @@ export class Game {
 
   // Advance the simulation; split from rendering so tests can step it.
   step(dt) {
-    if (!this.state || this.paused || this.state.phase === 'over') return;
-    this.time += dt;
-    updateRound(this.state, this.input(), dt);
+    if (!this.state || this.state.phase === 'over') return;
+    if (this.online) {                       // the menu overlay does not stop a shared round
+      this.time += dt;
+      this.online.step(this.state, this.player(), this.input(), dt);
+    } else {
+      if (this.paused) return;
+      this.time += dt;
+      updateRound(this.state, this.input(), dt);
+    }
     for (const m of this.state.messages.splice(0)) this.hud.toast(m);
     if (this.state.phase === 'over') showResults(this.state);
+  }
+
+  // A new picture from the server.
+  receive(view, me) {
+    if (!this.online || !this.state) return;
+    const wasOver = this.state.phase === 'over';
+    this.state = this.online.merge(this.state, view, me);
+    for (const m of view.messages) this.hud.toast(m);
+    if (view.phase === 'over' && !wasOver) { this.paused = false; showResults(view); }
   }
 
   render() {

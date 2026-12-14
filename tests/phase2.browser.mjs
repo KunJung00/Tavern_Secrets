@@ -20,6 +20,8 @@ assert.ok(!(await page.isVisible('#mission-body')), 'Q hides the mission');
 await page.keyboard.press('KeyQ');
 for (const type of ['fight', 'magic', 'royal', 'shortage', 'drunk', 'outage']) {
   await page.evaluate(() => { tavern.state.event = null; });
+  // A brawl needs two seated guests; wait for them so the check does not depend on luck.
+  if (type === 'fight') await page.evaluate(() => { for (let i = 0; i < 6000 && tavern.state.customers.filter(c => c.mode === 'ordering' || c.mode === 'waiting').length < 2; i++) tavern.step(0.05); });
   // Use the game's own scheduler so the real event path runs.
   const got = await page.evaluate(type => { const s = tavern.state; for (let i = 0; i < 400; i++) { s.eventTimer = 0; s.lastEvent = null;
       const order = ['fight', 'magic', 'royal', 'shortage', 'drunk', 'outage']; const rng = s.rng; s.rng = () => (order.indexOf(type) + 0.5) / 6; tavern.step(0.05); s.rng = rng;

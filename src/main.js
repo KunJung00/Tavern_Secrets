@@ -1,6 +1,7 @@
 import { Game } from './core/Game.js';
 import { CONFIG } from './core/config.js';
 import { showScreen, fillRecipeBook } from './ui/Screens.js';
+import { setupOnline } from './ui/Online.js';
 
 const $ = id => document.getElementById(id);
 const fail = text => { $('error').textContent = text; $('error').hidden = false; };
@@ -17,10 +18,14 @@ try {
 
   const start = () => { game.start({ roundMinutes: Number($('minutes').value), bots: Number($('bots').value) }); document.activeElement?.blur(); };
   $('play').onclick = start;
-  $('again').onclick = start;
   $('resume').onclick = () => { game.togglePause(false); document.activeElement?.blur(); };
-  $('quit').onclick = $('back').onclick = () => game.quit();
-  document.addEventListener('visibilitychange', () => { if (document.hidden && !game.paused) game.togglePause(true); });
+  const online = setupOnline(game);
+  $('again').onclick = () => game.online ? online.toLobby() : start();
+  $('quit').onclick = $('back').onclick = () => { online.leave(); game.quit(); };
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) return;
+    if (game.online) game.online.stop(); else if (!game.paused) game.togglePause(true);
+  });
   showScreen('menu');
 
   let last = performance.now();
