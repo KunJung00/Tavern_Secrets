@@ -77,3 +77,22 @@ test('a round ends for everyone at the same time and returns to the lobby', asyn
     await c.until(() => c.last('lobby')?.finished);
   }
 });
+
+test('someone who returns after the round has ended lands in the lobby', async t => {
+  const server = await serve({ port: 0, stateOptions: { prepSeconds: 0, closingSeconds: 0.2 } });
+  t.after(() => server.close());
+  const a = await connect(server.port), b = await connect(server.port);
+  a.send({ t: 'create', name: 'A' });
+  const { code } = await a.until(() => a.last('joined'));
+  b.send({ t: 'join', code, name: 'B' }); b.send({ t: 'ready', ready: true });
+  await a.until(() => a.last('lobby')?.players[1]?.ready);
+  a.send({ t: 'start' });
+  const { token } = await b.until(() => b.last('state') && b.last('joined'));
+  b.socket.terminate();
+  await a.until(() => a.last('state').state.players[1].isBot);
+  server.rooms.get(code).state.phaseTime = 0.1;
+  await a.until(() => a.last('lobby')?.finished);
+  const back = await connect(server.port);
+  back.send({ t: 'rejoin', code, token });
+  await back.until(() => back.last('lobby')?.finished);
+});

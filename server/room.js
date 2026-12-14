@@ -43,7 +43,7 @@ export class Room {
     member.silent = 0;
     this.welcome(member);
     const player = this.playerOf(member);
-    if (player) {
+    if (player && this.playing) {
       player.isBot = false;
       delete this.state.botMind[player.id];
       this.announce(`${member.name} is back.`);
