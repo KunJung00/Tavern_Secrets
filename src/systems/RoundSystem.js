@@ -6,6 +6,7 @@ import { updateEvents } from './EventSystem.js';
 import { updateObjectives } from './ObjectiveSystem.js';
 import { updateBots } from './BotSystem.js';
 import { trackMess } from './ScoringSystem.js';
+import { updateClues } from './SuspicionSystem.js';
 
 const seated = c => c.mode === 'ordering' || c.mode === 'waiting';
 
@@ -30,6 +31,7 @@ export function updateRound(state, input, dt) {
   updateEvents(state, dt);
   updateCustomers(state, dt);
   updateObjectives(state);
+  updateClues(state, dt);
   if (state.phase !== 'prep') trackMess(state, dt);
   state.phaseTime -= dt;
 

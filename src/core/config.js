@@ -17,6 +17,9 @@ export const CONFIG = {
   restockCost: 4,
   starRegrowSeconds: 60,   // one Starflower grows back after the chest runs out
   wrongDrinkCooldown: 8,   // seconds before an annoyed guest listens again
+  clueSeconds: 12,         // delay before the room notices a hidden item
+  stirWindow: 2.5,         // seconds to stir the cauldron when it asks (0 turns the mini-game off)
+  stirBonus: 3,            // seconds a good stir saves
   eventEvery: [55, 90],    // seconds between random events
 };
 

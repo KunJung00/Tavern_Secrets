@@ -35,6 +35,8 @@ export function createState(options = {}) {
     stock: Object.fromEntries(Object.entries(INGREDIENTS).map(([id, i]) => [id, i.rare ?? config.startStock])),
     starTimer: 0,
     spills: [],
+    clues: [],                   // delayed public hints: {in, text}
+    secretActs: [],              // what really happened, revealed after closing
     counter: COUNTER.map(c => ({ ...c, item: null })),
     event: null,
     eventTimer: config.eventEvery[0],
@@ -50,10 +52,11 @@ export function createState(options = {}) {
 // What one player is allowed to know. Everyone's mission is revealed once the night is over.
 export function viewFor(state, playerId) {
   const over = state.phase === 'over';
-  const { seed, botMind, log, secrets, ...open } = state;
+  const { seed, botMind, log, secrets, clues, secretActs, ...open } = state;
   return {
     ...open,
     secrets: over ? secrets : { [playerId]: secrets[playerId] },
+    secretActs: over ? secretActs : [],
     players: state.players.map(p => p.id === playerId || !p.carry ? p : { ...p, carry: { type: p.carry.type, id: p.carry.id } }),
     customers: state.customers.map(({ saboteurs, path, ...c }) => c),
     messages: state.messages.filter(m => !m.to || m.to === playerId),

@@ -57,3 +57,33 @@ test('a helper bot takes a waiting drink from the counter and serves it', () => 
   step(s, 40);
   assert.equal(s.stats.served, 1);
 });
+
+test('hiding something is witnessed, hinted at later, and revealed after closing', () => {
+  const s = createState({ humans: 2, prepSeconds: 0, eventEvery: [1e9, 1e9] }), [a, b] = s.players;
+  assignObjectives(s, ['thief', 'helpful']);
+  Object.assign(b, { x: 10, z: 5 });
+  act(s, a, 'box:star');
+  Object.assign(b, { x: 12, z: -6.6 });
+  s.messages.length = 0;
+  act(s, a, 'stash');
+  assert.match(s.messages.find(m => m.to === 'p2').text, /You saw You hide|hide something/);
+  assert.ok(!s.messages.some(m => !m.to && /creak/.test(m.text)));
+  step(s, 13);
+  assert.ok(s.messages.some(m => !m.to && /creak/.test(m.text)));
+  assert.deepEqual(viewFor(s, 'p2').secretActs, []);
+  s.phase = 'over';
+  assert.match(viewFor(s, 'p2').secretActs[0].text, /hid Starflower/);
+});
+
+test('stirring the cauldron at the right moment saves time, and skipping it costs nothing', () => {
+  const brew = stirIt => {
+    const s = createState({ prepSeconds: 0, eventEvery: [1e9, 1e9] }), me = s.players[0];
+    for (const i of ['herb', 'water']) { act(s, me, 'box:' + i); act(s, me, 'station:cau1'); }
+    const cauldron = s.stations.find(x => x.id === 'cau1');
+    let t = 0;
+    for (; !cauldron.ready && t < 20; t += 0.05) { if (stirIt && cauldron.stir > 0) act(s, me, 'station:cau1'); step(s); }
+    return t;
+  };
+  assert.ok(brew(false) > 7.5 && brew(false) < 8.5);
+  assert.ok(brew(true) < brew(false) - 1.5);
+});

@@ -68,10 +68,11 @@ export class GameHUD {
     for (const st of state.stations) {
       const def = STATIONS.find(d => d.id === st.id);
       const html = st.ready ? `${RECIPES[st.ready].icon} Ready!`
+        : st.stir > 0 ? '🥄 Stir!'
         : st.brewing ? `${RECIPES[st.brewing].icon} ${Math.ceil(st.timer)}s`
         : st.contents.length ? st.contents.map(i => INGREDIENTS[i].icon).join(' ') + ' + ?'
         : { keg: 'Keg', mixer: 'Mixer', cauldron: 'Cauldron' }[def.type];
-      tag(st.id, st.x, 1.7, st.z, html, st.ready ? 'ready' : 'label');
+      tag(st.id, st.x, 1.7, st.z, html, st.ready || st.stir > 0 ? 'ready' : 'label');
     }
     for (const c of state.counter) if (c.item) tag(c.id, c.x, 1.55, c.z, icon(c.item), 'label');
     tag('supply', SUPPLY.x, 1.8, SUPPLY.z, '📦 Supplies', 'label');

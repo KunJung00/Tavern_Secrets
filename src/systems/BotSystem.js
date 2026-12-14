@@ -39,7 +39,7 @@ export function chooseTask(state, bot) {
   }
 
   // Empty handed.
-  const urgent = any(a => a.key === 'hearth' || a.label.startsWith('Break up') || a.label.startsWith('Show the'));
+  const urgent = any(a => a.key === 'hearth' || a.label.startsWith('Break up') || a.label.startsWith('Show the') || a.label.startsWith('Stir'));
   if (urgent) return urgent.key;
 
   if (mind.plan?.stash) return has('box:' + mind.plan.stash)?.key ?? (mind.plan = null);

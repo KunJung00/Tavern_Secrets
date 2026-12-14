@@ -25,5 +25,11 @@ export function showResults(state) {
     return `<li class="player"><b>${p.name}</b> <span>${done ? '✅' : '❌'} ${OBJECTIVES[secretOf(state, p).id].title}</span>
       <p>${objectiveText(state, p)}</p><small>Contribution ${p.score} · Bonus ${bonus} · Total ${p.score + bonus}</small></li>`;
   }).join('');
+  $('story-box').hidden = !state.secretActs.length;
+  $('story').replaceChildren(...state.secretActs.map(a => {
+    const li = document.createElement('li');
+    li.textContent = `${Math.floor(a.at / 60)}:${String(a.at % 60).padStart(2, '0')}  ${a.text}`;
+    return li;
+  }));
   showScreen('results');
 }

@@ -18,6 +18,9 @@ export function addIngredient(state, station, player) {
   if (match) {
     station.brewing = match[0];
     station.timer = match[1].seconds;
+    // The cauldron asks to be stirred once, partway through.
+    station.stirAt = station.type === 'cauldron' && state.config.stirWindow ? match[1].seconds * 0.6 : 0;
+    station.stir = 0;
     notify(state, `Preparing ${match[1].name}...`, 'info', player.id);
   } else notify(state, `Added ${INGREDIENTS[item.id].name}.`, 'info', player.id);
   return true;
@@ -37,11 +40,21 @@ export function emptyStation(state, station) {
   return true;
 }
 
+export function stir(state, station, player) {
+  if (!(station.stir > 0) || !station.brewing) return false;
+  station.stir = 0;
+  station.timer = Math.max(0.1, station.timer - state.config.stirBonus);
+  notify(state, 'A fine stir! It will be ready sooner.', 'good', player.id);
+  return true;
+}
+
 export function updateStations(state, dt) {
   if (state.event?.type === 'outage') return;       // too dark to brew
   for (const s of state.stations) {
     if (!s.brewing) continue;
     s.timer -= dt;
+    if (s.stir > 0) s.stir -= dt;
+    if (s.stirAt && s.timer <= s.stirAt) { s.stirAt = 0; s.stir = state.config.stirWindow; }
     if (s.timer <= 0) {
       s.ready = s.brewing; s.brewing = null; s.contents = [];
       notify(state, `${RECIPES[s.ready].name} is ready!`, 'good');

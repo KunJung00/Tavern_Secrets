@@ -2,13 +2,14 @@ import { INGREDIENTS, RECIPES, STATION_NAMES } from '../core/config.js';
 import { CONTAINERS, TRASH, BASIN, SUPPLY, STASH, HEARTH } from '../core/layout.js';
 import { emit, notify } from '../core/GameState.js';
 import { takeOrder, serve } from './OrderSystem.js';
-import { accepts, addIngredient, collect, emptyStation } from './RecipeSystem.js';
+import { accepts, addIngredient, collect, emptyStation, stir } from './RecipeSystem.js';
 import { takeIngredient, putBack, takeSupplies, restock, suppliesBlocked, discard, give, putOnCounter, takeFromCounter } from './InventorySystem.js';
 import { clearSeat, wash, mop, repair } from './CleaningSystem.js';
 import { calm, relight } from './EventSystem.js';
 import { wantsToStash, seenTaking } from './ObjectiveSystem.js';
 import { clearOfWalls } from './MovementSystem.js';
 import { customerName } from './CustomerSystem.js';
+import { noticeStash } from './SuspicionSystem.js';
 
 export const REACH = 1.7;
 export const inReach = (player, at, reach = REACH) => Math.hypot(at.x - player.x, at.z - player.z) <= reach && clearOfWalls(player, at);
@@ -36,7 +37,7 @@ export function actions(state, player) {
   for (const s of state.stations) {
     const name = STATION_NAMES[s.type], key = 'station:' + s.id;
     if (s.ready) carry ? add(key, s, `Hands full: ${RECIPES[s.ready].name} is waiting`) : add(key, s, `Collect ${RECIPES[s.ready].name}`, () => collect(state, s, player));
-    else if (s.brewing) add(key, s, `${name} is busy`);
+    else if (s.brewing) s.stir > 0 ? add(key, s, `Stir the ${name} now!`, () => stir(state, s, player)) : add(key, s, `${name} is busy`);
     else if (carry?.type === 'ingredient') accepts(s, carry.id)
       ? add(key, s, `Add ${itemName(carry)} to ${name}`, () => addIngredient(state, s, player))
       : add(key, s, `${name} cannot use ${itemName(carry)} now`);
@@ -59,6 +60,7 @@ export function actions(state, player) {
     else add('stash', STASH, `Secretly hide ${itemName(carry)}`, () => {
       emit(state, 'stashed', { player: player.id, ingredient: carry.id, clean: !!carry.unseen && carry.by === player.id });
       player.carry = null;
+      noticeStash(state, player, carry.id);
       notify(state, 'Hidden in the chest.', 'good', player.id);
     });
   }

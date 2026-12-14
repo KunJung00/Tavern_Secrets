@@ -2,6 +2,7 @@ import { RECIPES, CUSTOMER_TYPES } from '../core/config.js';
 import { notify, emit } from '../core/GameState.js';
 import { loseCustomer, customerName, orderName } from './CustomerSystem.js';
 import { award } from './ScoringSystem.js';
+import { noticeSabotage } from './SuspicionSystem.js';
 
 export const openOrders = state => state.customers.filter(c => c.mode === 'waiting');
 
@@ -21,6 +22,7 @@ export function serve(state, player, customer) {
     customer.patience -= 0.4;
     customer.annoyed = state.config.wrongDrinkCooldown;
     (customer.saboteurs ??= []).push(player.id);
+    noticeSabotage(state, player, customerName(customer));
     notify(state, `Wrong drink! ${customerName(customer)} wants ${orderName(customer)} and is getting annoyed.`, 'bad', player.id);
     if (customer.patience <= 0) loseCustomer(state, customer);
     return false;
