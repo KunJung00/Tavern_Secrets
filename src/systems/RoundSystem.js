@@ -1,0 +1,41 @@
+import { notify } from '../core/GameState.js';
+import { updateCustomers, leave } from './CustomerSystem.js';
+import { updateStations } from './RecipeSystem.js';
+import { movePlayer } from './MovementSystem.js';
+import { updateEvents } from './EventSystem.js';
+import { updateObjectives } from './ObjectiveSystem.js';
+import { updateBots } from './BotSystem.js';
+import { trackMess } from './ScoringSystem.js';
+
+const seated = c => c.mode === 'ordering' || c.mode === 'waiting';
+
+export function updateRound(state, input, dt) {
+  if (state.phase === 'over') return;
+  state.time += dt;
+  movePlayer(state, state.players[0], input, dt);
+  updateBots(state, dt);
+  updateStations(state, dt);
+  updateEvents(state, dt);
+  updateCustomers(state, dt);
+  updateObjectives(state);
+  if (state.phase !== 'prep') trackMess(state, dt);
+  state.phaseTime -= dt;
+
+  if (state.phase === 'prep' && state.phaseTime <= 0) {
+    state.phase = 'open';
+    state.phaseTime = state.config.roundMinutes * 60;
+    notify(state, 'The tavern is open!', 'good');
+  } else if (state.phase === 'open' && state.phaseTime <= 0) {
+    state.phase = 'closing';
+    state.phaseTime = state.config.closingSeconds;
+    state.customers.filter(c => c.mode === 'arriving' && !c.drunk).forEach(c => leave(state, c));
+    notify(state, 'Closing time! Finish the remaining orders.');
+  } else if (state.phase === 'closing') {
+    const unresolved = state.customers.filter(seated);
+    if (state.phaseTime <= 0 || (!unresolved.length && !state.event && !state.customers.some(c => c.mode === 'drinking'))) {
+      state.stats.lost += unresolved.length;     // still waiting when the doors shut
+      state.phaseTime = 0;
+      state.phase = 'over';
+    }
+  }
+}

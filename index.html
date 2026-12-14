@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tavern Secrets</title>
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}</script>
+</head>
+<body>
+<canvas id="view"></canvas>
+<div id="hud" hidden>
+  <div id="tags"></div>
+  <div id="stats" class="panel"></div>
+  <div id="timer" class="panel"></div>
+  <button id="book-toggle">📖 Recipes (R)</button>
+  <div id="book" class="panel" hidden><h3>Recipes</h3><ul class="recipes"></ul></div>
+  <div id="orders" class="panel"></div>
+  <div id="banner" class="panel" hidden></div>
+  <div id="mission"><button id="mission-toggle"></button><div id="mission-body"></div></div>
+  <div id="stock" class="panel"></div>
+  <div id="toasts"></div>
+  <div id="bottom"><div id="prompt" class="panel" hidden></div><div id="carry" class="panel"></div></div>
+</div>
+<div id="menu" class="screen">
+  <div class="card">
+    <h1>Tavern Secrets</h1>
+    <p>Everyone Works Together. Everyone Has Something to Hide.</p>
+    <label>Round length
+      <select id="minutes"><option value="3">3 minutes (quick test)</option><option value="10">10 minutes</option><option value="15">15 minutes</option><option value="20">20 minutes</option></select>
+    </label>
+    <label>Computer coworkers
+      <select id="bots"><option value="1">1</option><option value="2" selected>2</option><option value="3">3</option></select>
+    </label>
+    <button id="play">Play</button>
+    <h3>How to play</h3>
+    <p><kbd>WASD</kbd> move · <kbd>E</kbd> interact · <kbd>Q</kbd> show/hide mission · <kbd>R</kbd> recipes · <kbd>Esc</kbd> pause<br>Take an order, fetch ingredients, prepare the drink, serve it, then wash the mug.<br>Restock from the supply crates. Everyone has a secret mission.</p>
+    <ul class="recipes"></ul>
+  </div>
+</div>
+<div id="pause" class="screen" hidden>
+  <div class="card"><h2>Paused</h2><ul class="recipes"></ul><button id="resume">Resume</button><button id="quit">Main menu</button></div>
+</div>
+<div id="results" class="screen" hidden>
+  <div class="card"><h2>Closing Time</h2><ul id="summary"></ul><h3>Secrets revealed</h3><ul id="players"></ul><button id="again">Play again</button><button id="back">Main menu</button></div>
+</div>
+<div id="error" class="panel" hidden></div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
