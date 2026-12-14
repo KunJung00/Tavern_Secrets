@@ -4,6 +4,7 @@ import { findPath, followPath } from './PathSystem.js';
 import { actions, REACH } from './InteractionSystem.js';
 import { wantsToStash } from './ObjectiveSystem.js';
 import { WITNESS_RANGE } from './InventorySystem.js';
+import { clearOfWalls } from './MovementSystem.js';
 
 const nearest = (p, list) => list.sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z))[0];
 const claimed = (state, bot, key) => state.players.some(p => p !== bot && p.brain?.key === key);
@@ -31,7 +32,7 @@ export function chooseTask(state, bot) {
     return match?.key ?? has('trash')?.key;
   }
   if (carry?.type === 'ingredient') {
-    if (wantsToStash(bot, carry.id) && bot.plan?.stash) return has('stash')?.key;
+    if (wantsToStash(bot, carry.id) && bot.plan?.stash && has('stash')) return 'stash';
     const station = any(a => a.key.startsWith('station:') && a.label.startsWith('Add') && (!bot.plan || a.key === 'station:' + bot.plan.station));
     return station?.key ?? has('box:' + carry.id)?.key ?? has('trash')?.key;
   }
@@ -103,7 +104,8 @@ export function updateBots(state, dt) {
       else if (!actions(state, bot).some(a => a.key === brain.key && a.run)) { brain.key = null; bot.plan = null; brain.wait = 0.5; }
       continue;
     }
-    if (Math.hypot(target.x - bot.x, target.z - bot.z) <= REACH - 0.3) {
+    const inReach = () => Math.hypot(target.x - bot.x, target.z - bot.z) <= REACH - 0.3 && clearOfWalls(bot, target);
+    if (inReach()) {
       bot.facing = Math.atan2(target.x - bot.x, target.z - bot.z);
       const made = bot.plan?.drink;
       target.run();
@@ -122,6 +124,6 @@ export function updateBots(state, dt) {
     const mover = { x: bot.x, z: bot.z, facing: bot.facing, path: brain.path };
     followPath(mover, state.config.playerSpeed * state.config.botSpeed, dt);
     Object.assign(bot, { x: mover.x, z: mover.z, facing: mover.facing, moving: true });
-    if (!brain.path.length && Math.hypot(target.x - bot.x, target.z - bot.z) > REACH - 0.3) { brain.key = null; brain.wait = 1; }
+    if (!brain.path.length && !inReach()) { brain.key = null; brain.wait = 1; }
   }
 }

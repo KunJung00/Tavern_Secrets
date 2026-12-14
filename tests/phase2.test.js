@@ -87,7 +87,9 @@ test('mission: thief succeeds only when unseen', () => {
     const s = createState({ prepSeconds: 0, rng: seeded(2), bots: 1, botThink: 1e9, eventEvery: [1e9, 1e9] });
     assignObjectives(s, ['thief', 'helpful']); run(s, 0.1);
     Object.assign(s.players[1], watched ? { x: -8, z: 6 } : { x: 10, z: 6 });
-    act(s, 'box:star'); act(s, 'stash');
+    act(s, 'box:star');
+    if (watched) assert.ok(!actions(s, s.players[0]).find(a => a.key === 'stash').run);   // refused, flower kept
+    else act(s, 'stash');
     assert.equal(isComplete(s, s.players[0]), expected);
   }
 });

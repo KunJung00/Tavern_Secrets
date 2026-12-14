@@ -3,10 +3,11 @@ import { CONTAINERS, TRASH, BASIN, SUPPLY, STASH, HEARTH } from '../core/layout.
 import { emit, notify } from '../core/GameState.js';
 import { takeOrder, serve } from './OrderSystem.js';
 import { accepts, addIngredient, collect, emptyStation } from './RecipeSystem.js';
-import { takeIngredient, putBack, takeSupplies, restock, suppliesBlocked } from './InventorySystem.js';
+import { takeIngredient, putBack, takeSupplies, restock, suppliesBlocked, discard } from './InventorySystem.js';
 import { clearSeat, wash, mop, repair } from './CleaningSystem.js';
 import { calm, relight } from './EventSystem.js';
-import { wantsToStash } from './ObjectiveSystem.js';
+import { wantsToStash, seenTaking } from './ObjectiveSystem.js';
+import { clearOfWalls } from './MovementSystem.js';
 import { customerName } from './CustomerSystem.js';
 
 export const REACH = 1.7;
@@ -36,17 +37,20 @@ export function actions(state, player) {
     else if (carry?.type === 'ingredient') accepts(s, carry.id)
       ? add(key, s, `Add ${itemName(carry)} to ${name}`, () => addIngredient(state, s, player))
       : add(key, s, `${name} cannot use ${itemName(carry)} now`);
-    else if (s.contents.length) add(key, s, `Empty ${name}`, () => emptyStation(s));
+    else if (s.contents.length) add(key, s, `Empty ${name}`, () => emptyStation(state, s));
     else add(key, s, `${name}: bring ingredients`);
   }
 
-  if (carry && carry.type !== 'dirty') add('trash', TRASH, `Throw away ${itemName(carry)}`, () => { player.carry = null; });
+  if (carry && carry.type !== 'dirty') add('trash', TRASH, `Throw away ${itemName(carry)}`, () => discard(state, player));
   if (carry?.type === 'dirty') add('basin', BASIN, 'Wash mug', () => wash(state, player));
-  if (carry?.type === 'ingredient' && wantsToStash(player, carry.id)) add('stash', STASH, `Secretly hide ${itemName(carry)}`, () => {
-    emit(state, 'stashed', { player: player.id, ingredient: carry.id });
-    player.carry = null;
-    notify(state, 'Hidden in the chest.', 'good', player.id);
-  });
+  if (carry?.type === 'ingredient' && wantsToStash(player, carry.id)) {
+    if (seenTaking(player, carry)) add('stash', STASH, 'You were seen. Put it back and try again');
+    else add('stash', STASH, `Secretly hide ${itemName(carry)}`, () => {
+      emit(state, 'stashed', { player: player.id, ingredient: carry.id });
+      player.carry = null;
+      notify(state, 'Hidden in the chest.', 'good', player.id);
+    });
+  }
   if (state.event?.type === 'outage') add('hearth', HEARTH, 'Relight the lamps', () => relight(state, player));
 
   for (const seat of state.seats) {
@@ -72,7 +76,7 @@ export function findInteraction(state, player) {
   let best = null, bestScore = Infinity;
   for (const a of actions(state, player)) {
     const dx = a.x - player.x, dz = a.z - player.z, d = Math.hypot(dx, dz);
-    if (d > REACH) continue;
+    if (d > REACH || !clearOfWalls(player, a)) continue;
     const facing = d ? (Math.sin(player.facing) * dx + Math.cos(player.facing) * dz) / d : 1;
     const score = d - facing * 0.35 + (a.run ? 0 : 1);
     if (score < bestScore) { bestScore = score; best = a; }

@@ -3,7 +3,7 @@ import { CONTAINERS, STATIONS, SUPPLY, BASIN, STASH, HEARTH, heightAt } from '..
 import { openOrders } from '../systems/OrderSystem.js';
 import { satisfaction, reputation, cleanliness, damage } from '../systems/ScoringSystem.js';
 import { EVENTS } from '../systems/EventSystem.js';
-import { OBJECTIVES, objectiveText, objectiveProgress, isComplete, wantsToStash } from '../systems/ObjectiveSystem.js';
+import { OBJECTIVES, objectiveText, objectiveProgress, isComplete, wantsToStash, seenTaking } from '../systems/ObjectiveSystem.js';
 import { customerName } from '../systems/CustomerSystem.js';
 import { itemName } from '../systems/InteractionSystem.js';
 
@@ -74,7 +74,7 @@ export class GameHUD {
     }
     tag('supply', SUPPLY.x, 1.8, SUPPLY.z, '📦 Supplies', 'label');
     tag('basin', BASIN.x, 1.1, BASIN.z, '🫧 Wash', 'label');
-    if (me.carry?.type === 'ingredient' && wantsToStash(me, me.carry.id)) tag('stash', STASH.x, 1.2, STASH.z, '🤫 Hide here', 'ready');
+    if (me.carry?.type === 'ingredient' && wantsToStash(me, me.carry.id) && !seenTaking(me, me.carry)) tag('stash', STASH.x, 1.2, STASH.z, '🤫 Hide here', 'ready');
     if (state.event?.type === 'outage') tag('hearth', HEARTH.x, 1.8, HEARTH.z, '🔥 Relight', 'ready');
     for (const s of state.seats) if (s.broken) tag('k' + s.id, s.x, 0.8, s.z, '🔨', 'bubble');
 

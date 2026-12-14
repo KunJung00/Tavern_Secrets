@@ -1,4 +1,4 @@
-import { INGREDIENTS } from '../core/config.js';
+import { INGREDIENTS, RECIPES } from '../core/config.js';
 import { notify, emit } from '../core/GameState.js';
 import { award } from './ScoringSystem.js';
 
@@ -22,6 +22,17 @@ export function putBack(state, player) {
   emit(state, 'returned', { player: player.id, ingredient: player.carry.id });
   player.carry = null;
   return true;
+}
+
+// Waste never removes a rare ingredient from the round, raw or already brewed into a drink.
+export function returnRare(state, ids) {
+  for (const id of ids) if (INGREDIENTS[id]?.rare) state.stock[id]++;
+}
+
+export function discard(state, player) {
+  const { type, id } = player.carry;
+  returnRare(state, type === 'drink' ? RECIPES[id].needs : [id]);
+  player.carry = null;
 }
 
 export const suppliesBlocked = state => state.event?.type === 'shortage';

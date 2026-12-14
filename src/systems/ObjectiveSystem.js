@@ -88,6 +88,9 @@ export function wantsToStash(p, ingredient) {
   return o.id === 'collector' && o.data.want.includes(ingredient) && !o.data.got.includes(ingredient);
 }
 
+// A thief's flower only counts if nobody saw it being taken.
+export const seenTaking = (p, item) => p.objective?.id === 'thief' && item.id === 'star' && !item.unseen;
+
 export function updateObjectives(state) {
   for (const event of state.log.splice(0))
     for (const p of state.players) if (p.objective) OBJECTIVES[p.objective.id].on?.(p.objective.data, event, p.id);

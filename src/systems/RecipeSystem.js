@@ -1,5 +1,6 @@
 import { RECIPES, INGREDIENTS } from '../core/config.js';
 import { notify } from '../core/GameState.js';
+import { returnRare } from './InventorySystem.js';
 
 const recipesFor = type => Object.entries(RECIPES).filter(([, r]) => r.station === type);
 
@@ -29,8 +30,9 @@ export function collect(state, station, player) {
   return true;
 }
 
-export function emptyStation(station) {
+export function emptyStation(state, station) {
   if (station.brewing || station.ready || !station.contents.length) return false;
+  returnRare(state, station.contents);
   station.contents = [];
   return true;
 }
