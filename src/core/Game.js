@@ -100,7 +100,7 @@ export class Game {
     this.setDark(state.event?.type === 'outage');
     this.effects.update(state);
     for (const [n, p] of state.players.entries()) {
-      const ch = this.character(p.id, n ? 'bot' + (n - 1) : 'player'); alive.add(p.id);
+      const ch = this.character(p.id, n ? 'bot' + n : 'player'); alive.add(p.id);
       setHeld(ch, p.carry);
       animate(ch, p, p.moving && !this.paused ? 'walk' : 'idle', this.time);
     }
