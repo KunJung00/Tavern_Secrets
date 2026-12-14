@@ -114,7 +114,7 @@ test('mission: collector, recipe, loyal, trouble, helpful', () => {
 
   s = withGoal('trouble'); s.spawned = 3; c = seatedGuest(s); assert.equal(c.regular, 'vex');
   act(s, 'guest:' + c.id);
-  for (let n = 0; n < 3 && c.mode === 'waiting'; n++) { s.players[0].carry = { type: 'drink', id: c.order === 'ale' ? 'mead' : 'ale' }; act(s, 'guest:' + c.id); }
+  for (let n = 0; n < 3 && c.mode === 'waiting'; n++) { s.players[0].carry = { type: 'drink', id: c.order === 'ale' ? 'mead' : 'ale' }; act(s, 'guest:' + c.id); run(s, 9); }   // she ignores offers while annoyed
   assert.ok(isComplete(s, s.players[0]));
 
   s = withGoal('helpful');

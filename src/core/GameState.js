@@ -24,6 +24,7 @@ export function createState(options = {}) {
     seats: SEATS.map(s => ({ ...s, taken: false, dirty: false, broken: false })),
     stations: STATIONS.map(s => ({ ...s, contents: [], brewing: null, timer: 0, ready: null })),
     stock: Object.fromEntries(Object.entries(INGREDIENTS).map(([id, i]) => [id, i.rare ?? config.startStock])),
+    starTimer: 0,
     spills: [],
     event: null,
     eventTimer: config.eventEvery[0],

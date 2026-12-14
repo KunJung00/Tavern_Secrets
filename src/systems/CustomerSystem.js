@@ -6,7 +6,7 @@ import { findPath, followPath } from './PathSystem.js';
 export const KINDS = ['dwarf', 'elf', 'goblin', 'wizard', 'traveller'];
 const pick = (state, list) => list[Math.floor(state.rng() * list.length)];
 export const freeSeats = state => state.seats.filter(s => !s.taken && !s.dirty && !s.broken);
-export const customerName = c => c.regular ? REGULARS[c.regular].name : c.kind === 'royal' ? 'The Duchess' : `A ${c.kind}`;
+export const customerName = c => c.regular ? REGULARS[c.regular].name : c.kind === 'royal' ? 'The Duchess' : `${/^[aeiou]/.test(c.kind) ? 'An' : 'A'} ${c.kind}`;
 
 // Regulars drop by often, one visit at a time.
 function nextRegular(state) {
@@ -71,6 +71,7 @@ export function updateCustomers(state, dt) {
   }
   const drunk = state.event?.type === 'drunk' ? state.event : null;
   for (const c of state.customers) {
+    if (c.annoyed > 0) c.annoyed -= dt;
     if (c.brawling || c.drunk) continue;       // run by EventSystem
     if (c.mode === 'arriving') {
       if (followPath(c, cfg.customerSpeed, dt)) { c.mode = 'ordering'; c.facing = state.seats[c.seatId].face; c.patience = 1; }

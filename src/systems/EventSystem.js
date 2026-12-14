@@ -41,6 +41,7 @@ export const EVENTS = {
       return true;
     },
     update: state => !state.spills.some(s => s.magic),
+    expire(state) { state.spills = state.spills.filter(s => !s.magic); },
   },
   royal: {
     title: 'Royal Visit!', hint: 'The Duchess pays handsomely and waits for no one.', seconds: 60,

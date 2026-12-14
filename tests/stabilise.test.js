@@ -5,6 +5,8 @@ import { actions, findInteraction, REACH } from '../src/systems/InteractionSyste
 import { assignObjectives, isComplete } from '../src/systems/ObjectiveSystem.js';
 import { updateRound } from '../src/systems/RoundSystem.js';
 import { blocked, clearOfWalls, PLAYER_RADIUS } from '../src/systems/MovementSystem.js';
+import { spawnCustomer, customerName } from '../src/systems/CustomerSystem.js';
+import { startEvent } from '../src/systems/EventSystem.js';
 import { CONTAINERS, STATIONS, SUPPLY, BASIN, TRASH, STASH, HEARTH, SEATS } from '../src/core/layout.js';
 
 const act = (s, key, i = 0) => actions(s, s.players[i]).find(a => a.key === key).run();
@@ -58,4 +60,35 @@ test('a seen thief bot does not get stuck with the flower', () => {
   bot.carry = { type: 'ingredient', id: 'star', unseen: false }; bot.plan = { stash: 'star' }; s.stock.star--;
   for (let i = 0; i < 1200 && bot.carry?.id === 'star' && !bot.carry.unseen; i++) step(s);
   assert.ok(bot.carry?.id !== 'star' || bot.carry.unseen);
+});
+
+const idle = { x: 0, y: 0 };
+const quiet = () => { const s = createState({ prepSeconds: 0, eventEvery: [1e9, 1e9], spawnEvery: [1e9, 1e9] }); s.spawnTimer = 1e9; return s; };
+const run = (s, sec) => { for (let t = 0; t < sec; t += 0.05) updateRound(s, idle, 0.05); };
+
+test('a Starflower grows back only after the chest is empty', () => {
+  const s = quiet();
+  run(s, 90); assert.equal(s.stock.star, 3);
+  s.stock.star = 0; run(s, 59); assert.equal(s.stock.star, 0);
+  run(s, 2); assert.equal(s.stock.star, 1);
+});
+
+test('pressing E repeatedly with the wrong drink offends only once', () => {
+  const s = quiet(), me = s.players[0];
+  const c = spawnCustomer(s, { kind: 'elf' }); run(s, 16);
+  act(s, 'guest:' + c.id); c.order = 'ale';
+  me.carry = { type: 'drink', id: 'mead' };
+  act(s, 'guest:' + c.id);
+  for (let i = 0; i < 5; i++) assert.ok(!actions(s, me).find(a => a.key === 'guest:' + c.id).run);
+  assert.equal(c.mode, 'waiting');
+  assert.equal(customerName(c), 'An elf');
+});
+
+test('no restocking during a shortage, and magic goo leaves with its event', () => {
+  const s = quiet(), me = s.players[0];
+  me.carry = { type: 'supplies', id: 'supplies' };
+  startEvent(s, 'shortage');
+  assert.ok(!actions(s, me).find(a => a.key === 'box:hops').run);
+  s.event = null; startEvent(s, 'magic'); run(s, 31);
+  assert.equal(s.spills.filter(x => x.magic).length, 0);
 });

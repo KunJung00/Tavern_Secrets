@@ -25,6 +25,7 @@ export function actions(state, player) {
     const id = c.ingredient, name = INGREDIENTS[id].name, key = 'box:' + id;
     if (!carry) state.stock[id] > 0 ? add(key, c, `Take ${name} (${state.stock[id]} left)`, () => takeIngredient(state, player, id)) : add(key, c, `No ${name} left`);
     else if (carry.id === id) add(key, c, `Put back ${name}`, () => putBack(state, player));
+    else if (carry.type === 'supplies' && suppliesBlocked(state)) add(key, c, 'No deliveries during the shortage');
     else if (carry.type === 'supplies' && !INGREDIENTS[id].rare) add(key, c, `Restock ${name}`, () => restock(state, player, id));
     else add(key, c, `Hands full (${itemName(carry)})`);
   }
@@ -64,6 +65,7 @@ export function actions(state, player) {
     if (c.brawling) add(key, c, 'Break up the fight', () => calm(state, player, c));
     else if (c.drunk) add(key, c, 'Show the drunk out', () => calm(state, player, c));
     else if (c.mode === 'ordering') add(key, c, `Take order (${customerName(c)})`, () => takeOrder(state, player, c));
+    else if (c.mode === 'waiting' && c.annoyed > 0 && carry?.type === 'drink') add(key, c, `${customerName(c)} is still annoyed`);
     else if (c.mode === 'waiting') carry?.type === 'drink'
       ? add(key, c, `Serve ${itemName(carry)} to ${customerName(c)}`, () => serve(state, player, c))
       : add(key, c, `${customerName(c)} is waiting for ${RECIPES[c.order].name}`);

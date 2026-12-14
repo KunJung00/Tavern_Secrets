@@ -1,13 +1,13 @@
 import { BOUNDS } from '../core/layout.js';
-import { blocked } from './MovementSystem.js';
+import { blocked, PLAYER_RADIUS } from './MovementSystem.js';
 
-const CELL = 0.4;
+const CELL = 0.2;
 const W = Math.round((BOUNDS.x1 - BOUNDS.x0) / CELL), H = Math.round((BOUNDS.z1 - BOUNDS.z0) / CELL);
 const toCell = (x, z) => [Math.min(W - 1, Math.max(0, Math.floor((x - BOUNDS.x0) / CELL))), Math.min(H - 1, Math.max(0, Math.floor((z - BOUNDS.z0) / CELL)))];
 const centre = (i, j) => ({ x: BOUNDS.x0 + (i + 0.5) * CELL, z: BOUNDS.z0 + (j + 0.5) * CELL });
 let grid;
 const walkable = (i, j) => {
-  grid ??= Array.from({ length: W * H }, (_, n) => { const p = centre(n % W, Math.floor(n / W)); return !blocked(p.x, p.z, 0.2); });
+  grid ??= Array.from({ length: W * H }, (_, n) => { const p = centre(n % W, Math.floor(n / W)); return !blocked(p.x, p.z, PLAYER_RADIUS); });
   return i >= 0 && j >= 0 && i < W && j < H && grid[j * W + i];
 };
 

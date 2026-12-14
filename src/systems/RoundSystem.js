@@ -9,9 +9,19 @@ import { trackMess } from './ScoringSystem.js';
 
 const seated = c => c.mode === 'ordering' || c.mode === 'waiting';
 
+// Keeps flower missions possible without making the flower common.
+function regrowStar(state, dt) {
+  if (state.stock.star > 0) { state.starTimer = 0; return; }
+  state.starTimer += dt;
+  if (state.starTimer < state.config.starRegrowSeconds) return;
+  state.stock.star = 1;
+  notify(state, 'A new Starflower has bloomed in the storage room.', 'good');
+}
+
 export function updateRound(state, input, dt) {
   if (state.phase === 'over') return;
   state.time += dt;
+  regrowStar(state, dt);
   movePlayer(state, state.players[0], input, dt);
   updateBots(state, dt);
   updateStations(state, dt);

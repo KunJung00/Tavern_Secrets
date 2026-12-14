@@ -44,7 +44,7 @@ export function takeSupplies(state, player) {
 }
 
 export function restock(state, player, id) {
-  if (player.carry?.type !== 'supplies' || INGREDIENTS[id].rare) return false;
+  if (player.carry?.type !== 'supplies' || INGREDIENTS[id].rare || suppliesBlocked(state)) return false;
   state.stock[id] += state.config.restockAmount;
   state.stats.revenue = Math.max(0, state.stats.revenue - state.config.restockCost);
   player.carry = null;

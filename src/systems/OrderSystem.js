@@ -15,10 +15,11 @@ export function takeOrder(state, player, customer) {
 }
 
 export function serve(state, player, customer) {
-  if (customer.mode !== 'waiting' || player.carry?.type !== 'drink') return false;
+  if (customer.mode !== 'waiting' || player.carry?.type !== 'drink' || customer.annoyed > 0) return false;
   const id = player.carry.id, special = RECIPES[id].special;
   if (id !== customer.order && !special) {       // wrong drink: they take offence
     customer.patience -= 0.4;
+    customer.annoyed = state.config.wrongDrinkCooldown;
     (customer.saboteurs ??= []).push(player.id);
     notify(state, `Wrong drink! ${customerName(customer)} wants ${orderName(customer)} and is getting annoyed.`, 'bad', player.id);
     if (customer.patience <= 0) loseCustomer(state, customer);

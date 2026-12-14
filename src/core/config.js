@@ -15,6 +15,8 @@ export const CONFIG = {
   startStock: 8,
   restockAmount: 6,
   restockCost: 4,
+  starRegrowSeconds: 60,   // one Starflower grows back after the chest runs out
+  wrongDrinkCooldown: 8,   // seconds before an annoyed guest listens again
   eventEvery: [55, 90],    // seconds between random events
 };
 
