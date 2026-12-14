@@ -5,6 +5,7 @@ import { followPath, findPath } from './PathSystem.js';
 import { award } from './ScoringSystem.js';
 
 const pick = (state, list) => list.splice(Math.floor(state.rng() * list.length), 1)[0];
+const customer = (state, id) => state.customers.find(c => c.id === id);
 const seated = state => state.customers.filter(c => c.mode === 'ordering' || c.mode === 'waiting');
 const ROAM = [[-2, 2.6], [2, 6], [6, 0.8], [10, 6], [-5, 6.5], [5.5, 5.5], [1.8, 2.4]];
 
@@ -15,13 +16,14 @@ export const EVENTS = {
     start(state, ev) {
       const pool = seated(state);
       if (pool.length < 2) return false;
-      ev.brawlers = [pick(state, pool), pick(state, pool)];
-      ev.brawlers.forEach(c => { c.brawling = true; });
+      const two = [pick(state, pool), pick(state, pool)];
+      two.forEach(c => { c.brawling = true; });
+      ev.brawlers = two.map(c => c.id);
       return true;
     },
-    update: (state, ev) => !ev.brawlers.some(c => c.brawling),
+    update: (state, ev) => !ev.brawlers.some(id => customer(state, id)?.brawling),
     expire(state, ev) {
-      for (const c of ev.brawlers.filter(c => c.brawling)) {
+      for (const c of ev.brawlers.map(id => customer(state, id)).filter(c => c?.brawling)) {
         c.brawling = false;
         const seat = state.seats[c.seatId];
         seat.broken = true;
@@ -45,8 +47,8 @@ export const EVENTS = {
   },
   royal: {
     title: 'Royal Visit!', hint: 'The Duchess pays handsomely and waits for no one.', seconds: 60,
-    start(state, ev) { ev.guest = spawnCustomer(state, { kind: 'royal' }); return !!ev.guest; },
-    update: (state, ev) => ev.guest.mode === 'drinking' || ev.guest.mode === 'leaving',
+    start(state, ev) { ev.guest = spawnCustomer(state, { kind: 'royal' })?.id; return !!ev.guest; },
+    update: (state, ev) => !['arriving', 'ordering', 'waiting'].includes(customer(state, ev.guest)?.mode),
   },
   shortage: {
     title: 'Food Shortage!', hint: 'Stores are nearly empty and no deliveries for a while.', seconds: 40,
@@ -63,12 +65,12 @@ export const EVENTS = {
       if (!c) return false;
       state.seats[c.seatId].taken = false;           // he never sits down
       Object.assign(c, { drunk: true, mode: 'arriving', path: findPath(c, { x: 2, z: 6 }) });
-      Object.assign(ev, { guest: c, x: c.x, z: c.z, spillIn: 6 });
+      Object.assign(ev, { guest: c.id, x: c.x, z: c.z, spillIn: 6 });
       return true;
     },
     update(state, ev, dt) {
-      const c = ev.guest;
-      if (!c.drunk) return true;
+      const c = customer(state, ev.guest);
+      if (!c?.drunk) return true;
       if (followPath(c, 1.4, dt)) {
         const [x, z] = ROAM[Math.floor(state.rng() * ROAM.length)];
         c.path = findPath(c, { x, z });
@@ -78,7 +80,7 @@ export const EVENTS = {
       if (ev.spillIn <= 0) { ev.spillIn = 7; state.spills.push({ id: state.nextId++, x: c.x, z: c.z }); }
       return false;
     },
-    expire(state, ev) { sendAway(ev.guest); },
+    expire(state, ev) { const c = customer(state, ev.guest); if (c) sendAway(c); },
   },
   outage: {
     title: 'Power Outage!', hint: 'Brewing has stopped. Relight the lamps at the hearth.', seconds: 35,

@@ -3,7 +3,7 @@ import { CONTAINERS, STATIONS, SUPPLY, BASIN, STASH, HEARTH, heightAt } from '..
 import { openOrders } from '../systems/OrderSystem.js';
 import { satisfaction, reputation, cleanliness, damage } from '../systems/ScoringSystem.js';
 import { EVENTS } from '../systems/EventSystem.js';
-import { OBJECTIVES, objectiveText, objectiveProgress, isComplete, wantsToStash, seenTaking } from '../systems/ObjectiveSystem.js';
+import { OBJECTIVES, objectiveText, objectiveProgress, isComplete, wantsToStash, seenTaking, secretOf } from '../systems/ObjectiveSystem.js';
 import { customerName } from '../systems/CustomerSystem.js';
 import { itemName } from '../systems/InteractionSystem.js';
 
@@ -18,6 +18,7 @@ export class GameHUD {
   constructor() {
     this.tags = new Map();
     this.missionHidden = false;
+    this.me = 'p1';
     $('book-toggle').onclick = () => { this.toggleBook(); document.activeElement?.blur(); };
     $('mission-toggle').onclick = () => { this.toggleMission(); document.activeElement?.blur(); };
   }
@@ -27,7 +28,7 @@ export class GameHUD {
   toggleMission() { this.missionHidden = !this.missionHidden; }
 
   update(state, prompt, project) {
-    const s = state.stats, me = state.players[0];
+    const s = state.stats, me = state.players.find(p => p.id === this.me);
     set($('stats'), [['🪙', s.revenue, 'Revenue'], ['⭐', reputation(state) + '%', 'Reputation'], ['🙂', satisfaction(s) + '%', 'Satisfaction'],
       ['🧹', cleanliness(state) + '%', 'Cleanliness'], ['🔨', damage(state) + '%', 'Property damage'], ['✅', s.served, 'Served'], ['💢', s.lost, 'Lost']]
       .map(([i, v, t]) => `<span title="${t}">${i} ${v}</span>`).join(''));
@@ -37,10 +38,10 @@ export class GameHUD {
     set($('stock'), Object.entries(INGREDIENTS).map(([id, i]) =>
       `<span class="${state.stock[id] <= 1 ? 'low' : ''}" title="${i.name}">${i.icon} ${state.stock[id]}</span>`).join(''));
 
-    const [now, need] = objectiveProgress(state, me), done = isComplete(state, me) && !me.objective.data.atEnd;
+    const secret = secretOf(state, me), [now, need] = objectiveProgress(state, me), done = isComplete(state, me) && !secret.data.atEnd;
     $('mission').classList.toggle('closed', this.missionHidden);
     set($('mission-toggle'), this.missionHidden ? '🤫 Mission (Q)' : 'Hide (Q)');
-    set($('mission-body'), `<h3>Secret Mission</h3><b>${OBJECTIVES[me.objective.id].title}</b><p>${objectiveText(me)}</p><p>${done ? '✅ Complete' : `Progress ${now} / ${need}`}</p>`);
+    set($('mission-body'), `<h3>Secret Mission</h3><b>${OBJECTIVES[secret.id].title}</b><p>${objectiveText(state, me)}</p><p>${done ? '✅ Complete' : `Progress ${now} / ${need}`}</p>`);
 
     const ev = state.event;
     $('banner').hidden = !ev;
@@ -53,7 +54,7 @@ export class GameHUD {
   }
 
   updateTags(state, project) {
-    const seen = new Set(), me = state.players[0];
+    const seen = new Set(), me = state.players.find(p => p.id === this.me);
     const tag = (key, x, y, z, html, cls) => {
       let el = this.tags.get(key);
       if (!el) { el = document.createElement('div'); $('tags').append(el); this.tags.set(key, el); }
@@ -74,7 +75,7 @@ export class GameHUD {
     }
     tag('supply', SUPPLY.x, 1.8, SUPPLY.z, '📦 Supplies', 'label');
     tag('basin', BASIN.x, 1.1, BASIN.z, '🫧 Wash', 'label');
-    if (me.carry?.type === 'ingredient' && wantsToStash(me, me.carry.id) && !seenTaking(me, me.carry)) tag('stash', STASH.x, 1.2, STASH.z, '🤫 Hide here', 'ready');
+    if (me.carry?.type === 'ingredient' && wantsToStash(state, me, me.carry.id) && !seenTaking(state, me, me.carry)) tag('stash', STASH.x, 1.2, STASH.z, '🤫 Hide here', 'ready');
     if (state.event?.type === 'outage') tag('hearth', HEARTH.x, 1.8, HEARTH.z, '🔥 Relight', 'ready');
     for (const s of state.seats) if (s.broken) tag('k' + s.id, s.x, 0.8, s.z, '🔨', 'bubble');
 
@@ -86,12 +87,12 @@ export class GameHUD {
       else if (c.mode === 'waiting') tag(key, c.x, 2.0, c.z, RECIPES[c.order].icon + name + bar(c.patience), 'bubble');
       else if (c.mode === 'leaving' && c.angry) tag(key, c.x, 2.0, c.z, '💢', 'bubble');
     }
-    for (const p of state.players) tag(p.id, p.x, 1.95, p.z, p.isBot ? p.name : '▼', p.isBot ? 'mate' : 'me');
+    for (const p of state.players) tag(p.id, p.x, 1.95, p.z, p === me ? '▼' : p.name, p === me ? 'me' : 'mate');
     for (const [key, el] of this.tags) if (!seen.has(key)) { el.remove(); this.tags.delete(key); }
   }
 
   toast(msg) {
-    if (msg.to && msg.to !== 'p1') return;          // other players' private messages
+    if (msg.to && msg.to !== this.me) return;          // other players' private messages
     const el = document.createElement('div');
     el.className = 'toast ' + msg.kind; el.textContent = msg.text;
     $('toasts').append(el);

@@ -9,7 +9,10 @@ import { spawnCustomer, customerName } from '../src/systems/CustomerSystem.js';
 import { startEvent } from '../src/systems/EventSystem.js';
 import { CONTAINERS, STATIONS, SUPPLY, BASIN, TRASH, STASH, HEARTH, SEATS } from '../src/core/layout.js';
 
-const act = (s, key, i = 0) => actions(s, s.players[i]).find(a => a.key === key).run();
+const act = (s, key, i = 0) => {
+  const p = s.players[i], t = actions(s, p).find(a => a.key === key);
+  p.x = t.x; p.z = t.z; t.run();
+};
 const step = s => updateRound(s, { x: 0, y: 0 }, 0.05);
 
 test('a wasted Starflower returns to the chest', () => {
@@ -43,7 +46,7 @@ test('a thief who was seen keeps the flower until putting it back', () => {
   const s = createState({ bots: 1, botThink: 1e9, prepSeconds: 0 });
   assignObjectives(s, ['thief', 'helpful']);
   const [me, other] = s.players;
-  Object.assign(other, { x: me.x, z: me.z });
+  Object.assign(other, { x: -8, z: 6 });
   act(s, 'box:star'); step(s);
   assert.ok(!actions(s, me).find(a => a.key === 'stash').run);
   assert.equal(me.carry.id, 'star');
@@ -57,7 +60,7 @@ test('a seen thief bot does not get stuck with the flower', () => {
   const s = createState({ bots: 1, prepSeconds: 0, eventEvery: [1e9, 1e9] });
   assignObjectives(s, ['helpful', 'thief']);
   const bot = s.players[1];
-  bot.carry = { type: 'ingredient', id: 'star', unseen: false }; bot.plan = { stash: 'star' }; s.stock.star--;
+  bot.carry = { type: 'ingredient', id: 'star', unseen: false }; s.botMind[bot.id] = { key: null, path: [], wait: 0, plan: { stash: 'star' } }; s.stock.star--;
   for (let i = 0; i < 1200 && bot.carry?.id === 'star' && !bot.carry.unseen; i++) step(s);
   assert.ok(bot.carry?.id !== 'star' || bot.carry.unseen);
 });

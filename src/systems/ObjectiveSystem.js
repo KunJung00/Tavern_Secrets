@@ -67,36 +67,39 @@ export function assignObjectives(state, forced = []) {
   state.players.forEach((p, i) => {
     const id = forced[i] ?? pool.splice(Math.floor(state.rng() * pool.length), 1)[0];
     const data = OBJECTIVES[id].setup({ minutes: state.config.roundMinutes, players: state.players.length, rng: state.rng });
-    p.objective = { id, data, announced: false };
+    state.secrets[p.id] = { id, data, announced: false };
   });
 }
 
-export const objectiveText = p => OBJECTIVES[p.objective.id].text(p.objective.data);
-export const objectiveProgress = (state, p) => OBJECTIVES[p.objective.id].progress(p.objective.data, state, p.id);
+export const secretOf = (state, p) => state.secrets[p.id];
+export const objectiveText = (state, p) => OBJECTIVES[secretOf(state, p).id].text(secretOf(state, p).data);
+export const objectiveProgress = (state, p) => OBJECTIVES[secretOf(state, p).id].progress(secretOf(state, p).data, state, p.id);
 
 export function isComplete(state, p) {
-  if (!p.objective) return false;
-  const def = OBJECTIVES[p.objective.id], [now, need] = objectiveProgress(state, p);
-  return now >= need && (def.check?.(p.objective.data, state) ?? true);
+  const secret = secretOf(state, p);
+  if (!secret) return false;
+  const def = OBJECTIVES[secret.id], [now, need] = objectiveProgress(state, p);
+  return now >= need && (def.check?.(secret.data, state) ?? true);
 }
 
 // Ingredients this player still wants to hide in the chest.
-export function wantsToStash(p, ingredient) {
-  const o = p.objective;
+export function wantsToStash(state, p, ingredient) {
+  const o = secretOf(state, p);
   if (!o) return false;
   if (o.id === 'thief') return ingredient === 'star' && !o.data.done;
   return o.id === 'collector' && o.data.want.includes(ingredient) && !o.data.got.includes(ingredient);
 }
 
 // A thief's flower only counts if nobody saw it being taken.
-export const seenTaking = (p, item) => p.objective?.id === 'thief' && item.id === 'star' && !item.unseen;
+export const seenTaking = (state, p, item) => secretOf(state, p)?.id === 'thief' && item.id === 'star' && !item.unseen;
 
 export function updateObjectives(state) {
   for (const event of state.log.splice(0))
-    for (const p of state.players) if (p.objective) OBJECTIVES[p.objective.id].on?.(p.objective.data, event, p.id);
+    for (const [id, secret] of Object.entries(state.secrets)) OBJECTIVES[secret.id].on?.(secret.data, event, id);
   for (const p of state.players) {
-    if (p.objective && !p.objective.announced && !p.objective.data.atEnd && isComplete(state, p)) {
-      p.objective.announced = true;
+    const secret = secretOf(state, p);
+    if (secret && !secret.announced && !secret.data.atEnd && isComplete(state, p)) {
+      secret.announced = true;
       notify(state, 'Secret mission complete!', 'good', p.id);
     }
   }

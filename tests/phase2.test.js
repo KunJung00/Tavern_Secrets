@@ -67,7 +67,7 @@ test('an ignored fight breaks chairs; a calmed one does not', () => {
   startEvent(bad, 'fight'); run(bad, 25);
   assert.ok(damage(bad) > 0); assert.ok(bad.seats.some(x => x.broken));
   const good = quiet(); seatedGuest(good, { kind: 'wizard' }); seatedGuest(good, { kind: 'wizard' });
-  startEvent(good, 'fight'); for (const c of [...good.event.brawlers]) act(good, 'guest:' + c.id);
+  startEvent(good, 'fight'); for (const id of [...good.event.brawlers]) act(good, 'guest:' + id);
   assert.equal(damage(good), 0);
 });
 
@@ -96,7 +96,7 @@ test('mission: thief succeeds only when unseen', () => {
 
 test('mission: collector, recipe, loyal, trouble, helpful', () => {
   let s = withGoal('collector');
-  for (const i of s.players[0].objective.data.want) { act(s, 'box:' + i); act(s, 'stash'); }
+  for (const i of s.secrets[s.players[0].id].data.want) { act(s, 'box:' + i); act(s, 'stash'); }
   assert.ok(isComplete(s, s.players[0]));
 
   s = withGoal('recipe'); let c = seatedGuest(s, { kind: 'wizard' }); act(s, 'guest:' + c.id);
@@ -118,7 +118,7 @@ test('mission: collector, recipe, loyal, trouble, helpful', () => {
   assert.ok(isComplete(s, s.players[0]));
 
   s = withGoal('helpful');
-  s.players[0].served = s.players[0].objective.data.need; s.stats.served = 5; s.stats.satisfactionSum = 450;
+  s.players[0].served = s.secrets[s.players[0].id].data.need; s.stats.served = 5; s.stats.satisfactionSum = 450;
   assert.ok(isComplete(s, s.players[0]));
   s.stats.satisfactionSum = 100; assert.ok(!isComplete(s, s.players[0]));
 });
@@ -128,7 +128,7 @@ test('bots get distinct missions and run a whole shift', () => {
   for (const seed of [1, 2, 3, 4]) {
     const s = createState({ roundMinutes: 10, bots: 3, rng: seeded(seed * 77) });
     assignObjectives(s);
-    assert.equal(new Set(s.players.map(p => p.objective.id)).size, 4);
+    assert.equal(new Set(s.players.map(p => s.secrets[p.id].id)).size, 4);
     for (let t = 0; t < 900 && s.phase !== 'over'; t += 0.05) {
       updateRound(s, idle, 0.05); s.messages.length = 0;
       for (const n of Object.values(s.stock)) assert.ok(n >= 0);
@@ -137,7 +137,7 @@ test('bots get distinct missions and run a whole shift', () => {
     totals.served += s.stats.served; totals.lost += s.stats.lost;
     const rep = reputation(s); assert.ok(rep >= 0 && rep <= 100);
     console.log(`seed ${seed}: served ${s.stats.served} lost ${s.stats.lost} rep ${rep} revenue ${s.stats.revenue} damage ${damage(s)} | ` +
-      s.players.slice(1).map(p => `${p.objective.id}:${isComplete(s, p) ? 'Y' : 'n'}(${p.score})`).join(' '));
+      s.players.slice(1).map(p => `${s.secrets[p.id].id}:${isComplete(s, p) ? 'Y' : 'n'}(${p.score})`).join(' '));
   }
   assert.ok(totals.served > 40, JSON.stringify(totals));
 });

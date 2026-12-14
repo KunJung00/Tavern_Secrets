@@ -4,22 +4,31 @@ import { STATIONS, SEATS } from './layout.js';
 const BOT_NAMES = ['Bram', 'Wren', 'Pip'];
 const STARTS = [[0, -1.6], [-2.5, -1.6], [2.5, -1.6], [-5.5, -1.0]];
 
-const createPlayer = (i) => ({
-  id: 'p' + (i + 1), name: i ? BOT_NAMES[i - 1] : 'You', isBot: i > 0,
+const createPlayer = (i, humans, names) => ({
+  id: 'p' + (i + 1), name: i < humans ? names[i] ?? (i ? 'Player ' + (i + 1) : 'You') : BOT_NAMES[i - humans], isBot: i >= humans,
   x: STARTS[i][0], z: STARTS[i][1], facing: 0, moving: false, carry: null,
-  score: 0, served: 0, objective: null,
+  score: 0, served: 0,
 });
 
-// Plain data only, so a server can own and serialise it in Phase 3.
+// The random generator is re-attached after loading, because functions do not survive JSON.
+export function attachRng(state, rng) {
+  const seeded = () => (state.seed = (state.seed * 16807) % 2147483647) / 2147483647;
+  return Object.defineProperty(state, 'rng', { value: rng ?? seeded, writable: true, enumerable: false, configurable: true });
+}
+
+// Plain data only, so the server can own and serialise it.
 export function createState(options = {}) {
-  const { rng = Math.random, ...overrides } = options;
+  const { rng, seed, humans = 1, names = [], ...overrides } = options;
   const config = { ...CONFIG, ...overrides };
-  return {
-    config, rng,
+  return attachRng({
+    config,
+    seed: seed ?? 1 + Math.floor(Math.random() * 2147483645),
     phase: 'prep',               // prep -> open -> closing -> over
     phaseTime: config.prepSeconds,
     time: 0,
-    players: Array.from({ length: 1 + config.bots }, (_, i) => createPlayer(i)),
+    players: Array.from({ length: Math.min(4, humans + config.bots) }, (_, i) => createPlayer(i, humans, names)),
+    secrets: {},                 // playerId -> secret mission; never sent to other players
+    botMind: {},                 // playerId -> what a computer player is doing
     customers: [],
     seats: SEATS.map(s => ({ ...s, taken: false, dirty: false, broken: false })),
     stations: STATIONS.map(s => ({ ...s, contents: [], brewing: null, timer: 0, ready: null })),
@@ -34,6 +43,19 @@ export function createState(options = {}) {
     stats: { revenue: 0, served: 0, lost: 0, tips: 0, satisfactionSum: 0, mess: 0, messTime: 0, damage: 0, penalty: 0 },
     messages: [],
     log: [],                     // gameplay facts, read by ObjectiveSystem
+  }, rng);
+}
+
+// What one player is allowed to know. Everyone's mission is revealed once the night is over.
+export function viewFor(state, playerId) {
+  const over = state.phase === 'over';
+  const { seed, botMind, log, secrets, ...open } = state;
+  return {
+    ...open,
+    secrets: over ? secrets : { [playerId]: secrets[playerId] },
+    players: state.players.map(p => p.id === playerId || !p.carry ? p : { ...p, carry: { type: p.carry.type, id: p.carry.id } }),
+    customers: state.customers.map(({ saboteurs, path, ...c }) => c),
+    messages: state.messages.filter(m => !m.to || m.to === playerId),
   };
 }
 

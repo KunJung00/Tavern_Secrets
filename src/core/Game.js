@@ -28,6 +28,7 @@ export class Game {
     this.characters = new Map();
     this.held = new Set();
     this.state = null;
+    this.me = 'p1';              // the player this screen belongs to
     this.paused = false;
     this.time = 0;
     this.resize();
@@ -44,6 +45,7 @@ export class Game {
 
   start(options) {
     this.state = createState(options);
+    this.me = this.hud.me = 'p1';
     assignObjectives(this.state);
     this.effects.clear();
     this.removeCharacters();
@@ -76,8 +78,10 @@ export class Game {
     if (KEYS[e.code]) { this.held.add(e.code); e.preventDefault(); }
     if (e.code === 'KeyR' && !e.repeat && !e.ctrlKey && !e.metaKey) this.hud.toggleBook();
     if (e.code === 'KeyQ' && !e.repeat) this.hud.toggleMission();
-    if (e.code === 'KeyE' && !e.repeat) findInteraction(this.state, this.state.players[0])?.run?.();
+    if (e.code === 'KeyE' && !e.repeat) findInteraction(this.state, this.player())?.run?.();
   }
+
+  player() { return this.state.players.find(p => p.id === this.me); }
 
   input() {
     let x = 0, y = 0;
@@ -95,8 +99,8 @@ export class Game {
     const state = this.state, alive = new Set();
     this.setDark(state.event?.type === 'outage');
     this.effects.update(state);
-    for (const p of state.players) {
-      const ch = this.character(p.id, p.isBot ? 'bot' + (Number(p.id.slice(1)) - 1) : 'player'); alive.add(p.id);
+    for (const [n, p] of state.players.entries()) {
+      const ch = this.character(p.id, n ? 'bot' + (n - 1) : 'player'); alive.add(p.id);
       setHeld(ch, p.carry);
       animate(ch, p, p.moving && !this.paused ? 'walk' : 'idle', this.time);
     }
@@ -121,8 +125,7 @@ export class Game {
   render() {
     if (this.state) {
       this.sync();
-      const p = this.state.players[0];
-      this.hud.update(this.state, this.state.phase === 'over' ? null : findInteraction(this.state, p),
+      this.hud.update(this.state, this.state.phase === 'over' ? null : findInteraction(this.state, this.player()),
         (x, y, z) => this.view.toScreen(x, y, z, innerWidth, innerHeight));
     }
     this.renderer.render(this.scene, this.view.camera);

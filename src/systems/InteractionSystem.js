@@ -11,6 +11,7 @@ import { clearOfWalls } from './MovementSystem.js';
 import { customerName } from './CustomerSystem.js';
 
 export const REACH = 1.7;
+export const inReach = (player, at, reach = REACH) => Math.hypot(at.x - player.x, at.z - player.z) <= reach && clearOfWalls(player, at);
 export const itemName = item => item.type === 'drink' ? RECIPES[item.id].name
   : item.type === 'ingredient' ? INGREDIENTS[item.id].name
   : item.type === 'supplies' ? 'Supply crate' : 'Dirty mug';
@@ -19,7 +20,8 @@ export const itemName = item => item.type === 'drink' ? RECIPES[item.id].name
 // Humans and bots go through this same list, so neither can bypass the rules.
 export function actions(state, player) {
   const list = [], carry = player.carry;
-  const add = (key, at, label, run) => list.push({ key, x: at.x, z: at.z, label, run });
+  // Every run re-checks range, so an action cannot be performed from across the room.
+  const add = (key, at, label, run) => list.push({ key, x: at.x, z: at.z, label, run: run && (() => inReach(player, at) && run()) });
 
   for (const c of CONTAINERS) {
     const id = c.ingredient, name = INGREDIENTS[id].name, key = 'box:' + id;
@@ -44,8 +46,8 @@ export function actions(state, player) {
 
   if (carry && carry.type !== 'dirty') add('trash', TRASH, `Throw away ${itemName(carry)}`, () => discard(state, player));
   if (carry?.type === 'dirty') add('basin', BASIN, 'Wash mug', () => wash(state, player));
-  if (carry?.type === 'ingredient' && wantsToStash(player, carry.id)) {
-    if (seenTaking(player, carry)) add('stash', STASH, 'You were seen. Put it back and try again');
+  if (carry?.type === 'ingredient' && wantsToStash(state, player, carry.id)) {
+    if (seenTaking(state, player, carry)) add('stash', STASH, 'You were seen. Put it back and try again');
     else add('stash', STASH, `Secretly hide ${itemName(carry)}`, () => {
       emit(state, 'stashed', { player: player.id, ingredient: carry.id });
       player.carry = null;
@@ -77,11 +79,19 @@ export function actions(state, player) {
 export function findInteraction(state, player) {
   let best = null, bestScore = Infinity;
   for (const a of actions(state, player)) {
+    if (!inReach(player, a)) continue;
     const dx = a.x - player.x, dz = a.z - player.z, d = Math.hypot(dx, dz);
-    if (d > REACH || !clearOfWalls(player, a)) continue;
     const facing = d ? (Math.sin(player.facing) * dx + Math.cos(player.facing) * dz) / d : 1;
     const score = d - facing * 0.35 + (a.run ? 0 : 1);
     if (score < bestScore) { bestScore = score; best = a; }
   }
   return best;
+}
+
+// The single entry point for a command from a player, local or remote.
+export function perform(state, playerId, key) {
+  const player = state.players.find(p => p.id === playerId);
+  const action = player && state.phase !== 'over' && actions(state, player).find(a => a.key === key && a.run && inReach(player, a));
+  if (action) action.run();
+  return !!action;
 }

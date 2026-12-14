@@ -1,6 +1,6 @@
 import { RECIPES, INGREDIENTS, STATION_NAMES } from '../core/config.js';
 import { satisfaction, reputation, averageCleanliness, damage } from '../systems/ScoringSystem.js';
-import { OBJECTIVES, objectiveText, isComplete, BONUS } from '../systems/ObjectiveSystem.js';
+import { OBJECTIVES, objectiveText, isComplete, secretOf, BONUS } from '../systems/ObjectiveSystem.js';
 
 const $ = id => document.getElementById(id);
 export const showScreen = name => {
@@ -22,8 +22,8 @@ export function showResults(state) {
   $('summary').innerHTML = rows.map(([k, v]) => `<li><span>${k}</span><span>${v}</span></li>`).join('');
   $('players').innerHTML = players.map(p => {
     const done = isComplete(state, p), bonus = done ? BONUS : 0;
-    return `<li class="player"><b>${p.name}</b> <span>${done ? '✅' : '❌'} ${OBJECTIVES[p.objective.id].title}</span>
-      <p>${objectiveText(p)}</p><small>Contribution ${p.score} · Bonus ${bonus} · Total ${p.score + bonus}</small></li>`;
+    return `<li class="player"><b>${p.name}</b> <span>${done ? '✅' : '❌'} ${OBJECTIVES[secretOf(state, p).id].title}</span>
+      <p>${objectiveText(state, p)}</p><small>Contribution ${p.score} · Bonus ${bonus} · Total ${p.score + bonus}</small></li>`;
   }).join('');
   showScreen('results');
 }

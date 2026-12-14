@@ -22,7 +22,9 @@ export function updateRound(state, input, dt) {
   if (state.phase === 'over') return;
   state.time += dt;
   regrowStar(state, dt);
-  movePlayer(state, state.players[0], input, dt);
+  // `input` is one {x, y} for the first player, or a map of playerId -> {x, y}.
+  const inputs = 'x' in input ? { [state.players[0].id]: input } : input;
+  for (const p of state.players) if (!p.isBot) movePlayer(state, p, inputs[p.id] ?? { x: 0, y: 0 }, dt);
   updateBots(state, dt);
   updateStations(state, dt);
   updateEvents(state, dt);
