@@ -1,4 +1,5 @@
 // One full order in the unbundled (modular) version, using only the E key.
+import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
@@ -36,4 +37,8 @@ await page.screenshot({ path: '/tmp/carry.png' });
 await press(c.x, c.z + 1.0, Math.PI);
 console.log('served:', await page.evaluate(() => tavern.state.stats.served), 'revenue:', await page.evaluate(() => tavern.state.stats.revenue));
 console.log('errors:', errors);
+const stats = await page.evaluate(() => tavern.state.stats);
+assert.equal(stats.served, 1);
+assert.ok(stats.revenue > 0);
+assert.deepEqual(errors, []);
 await browser.close(); server.close();

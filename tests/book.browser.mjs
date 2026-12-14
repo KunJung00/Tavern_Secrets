@@ -1,4 +1,5 @@
 // The recipe book opens with R or its button, and the game keeps running.
+import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
@@ -10,13 +11,15 @@ await page.evaluate(() => tavern.renderer.setAnimationLoop(null));
 await page.click('#play');
 const sim = s => page.evaluate(s => { for (let i = 0; i < s * 20; i++) tavern.step(0.05); tavern.render(); }, s);
 const open = () => page.isVisible('#book');
-await sim(0.1); console.log('closed at start:', !(await open()));
-await page.keyboard.press('KeyR'); console.log('R opens:', await open(), '| rows:', await page.locator('#book li').count());
+await sim(0.1); assert.ok(!(await open()), 'closed at start');
+await page.keyboard.press('KeyR'); assert.ok(await open(), 'R opens');
+assert.equal(await page.locator('#book li').count(), 5);
 const t = await page.evaluate(() => tavern.state.time); await sim(40);
-console.log('game keeps running:', (await page.evaluate(() => tavern.state.time)) > t + 39);
+assert.ok((await page.evaluate(() => tavern.state.time)) > t + 39, 'game keeps running');
 await page.screenshot({ path: '/tmp/book.png' });
-await page.keyboard.press('KeyR'); console.log('R closes:', !(await open()));
-await page.click('#book-toggle'); console.log('button opens:', await open());
-await page.keyboard.press('Escape'); console.log('Esc still pauses:', await page.isVisible('#pause'));
+await page.keyboard.press('KeyR'); assert.ok(!(await open()), 'R closes');
+await page.click('#book-toggle'); assert.ok(await open(), 'button opens');
+await page.keyboard.press('Escape'); assert.ok(await page.isVisible('#pause'), 'Esc pauses');
 console.log('errors:', errors);
+assert.deepEqual(errors, []);
 await browser.close();

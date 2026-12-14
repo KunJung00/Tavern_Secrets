@@ -1,4 +1,5 @@
 // Plays the built HTML in Chromium: real key presses for movement and E.
+import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
@@ -14,25 +15,27 @@ const sim = s => page.evaluate(s => { for (let i = 0; i < s * 20; i++) tavern.st
 
 const before = await page.evaluate(() => tavern.state.players[0].x);
 await page.keyboard.down('KeyD'); await sim(0.5); await page.keyboard.up('KeyD');
-console.log('D moves right:', (await page.evaluate(() => tavern.state.players[0].x)) > before);
+assert.ok((await page.evaluate(() => tavern.state.players[0].x)) > before, 'D moves right');
 
 await sim(75);                                   // open the tavern, customers arrive
 await page.screenshot({ path: '/tmp/play.png' });
-console.log('customers:', await page.evaluate(() => tavern.state.customers.map(c => c.mode).join()));
+assert.ok(await page.evaluate(() => tavern.state.customers.length), 'customers arrive');
 
 await page.keyboard.press('Escape');
-console.log('paused:', await page.isVisible('#pause'));
+assert.ok(await page.isVisible('#pause'), 'Esc pauses');
 await page.click('#resume');
 
 await page.evaluate(() => { const p = tavern.state.players[0]; p.x = -12.1; p.z = 2.3; p.facing = -Math.PI / 2; });
 await page.keyboard.press('KeyE'); await sim(0.1);
-console.log('E picks up:', await page.textContent('#carry'));
+assert.match(await page.textContent('#carry'), /Barley/);
 await sim(400);
-console.log('phase:', await page.evaluate(() => tavern.state.phase), 'results shown:', await page.isVisible('#results'));
+assert.equal(await page.evaluate(() => tavern.state.phase), 'over');
+assert.ok(await page.isVisible('#results'), 'results shown');
 await page.screenshot({ path: '/tmp/results.png' });
 await page.click('#again'); await sim(0.1);
-console.log('replay phase:', await page.evaluate(() => tavern.state.phase));
+assert.equal(await page.evaluate(() => tavern.state.phase), 'prep');
 await page.setViewportSize({ width: 700, height: 900 }); await sim(60);
 await page.screenshot({ path: '/tmp/narrow.png' });
 console.log('errors:', errors);
+assert.deepEqual(errors, []);
 await browser.close();

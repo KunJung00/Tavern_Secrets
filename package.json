@@ -2,14 +2,15 @@
   "name": "tavern",
   "version": "1.0.0",
   "description": "",
-  "main": "index.js",
   "directories": {
     "test": "tests"
   },
   "scripts": {
     "test": "node --test tests/*.test.js",
     "build": "node build.mjs",
-    "start": "npx --yes serve ."
+    "start": "npx --yes serve .",
+    "test:browser": "node tests/run-browser.mjs",
+    "test:all": "npm test && npm run build && npm run test:browser"
   },
   "keywords": [],
   "author": "",

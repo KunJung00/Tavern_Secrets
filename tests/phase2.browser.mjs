@@ -1,4 +1,5 @@
 // Full round with bots in the built file.
+import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const page = await browser.newPage({ viewport: { width: 1536, height: 960 } });
@@ -15,7 +16,7 @@ await sim(70);
 await page.screenshot({ path: '/tmp/p2.png' });
 console.log('mission:', (await page.textContent('#mission-body')).slice(0, 80));
 await page.keyboard.press('KeyQ'); await sim(0.1);
-console.log('mission hidden:', !(await page.isVisible('#mission-body')));
+assert.ok(!(await page.isVisible('#mission-body')), 'Q hides the mission');
 await page.keyboard.press('KeyQ');
 for (const type of ['fight', 'magic', 'royal', 'shortage', 'drunk', 'outage']) {
   await page.evaluate(() => { tavern.state.event = null; });
@@ -24,11 +25,13 @@ for (const type of ['fight', 'magic', 'royal', 'shortage', 'drunk', 'outage']) {
       const order = ['fight', 'magic', 'royal', 'shortage', 'drunk', 'outage']; const rng = s.rng; s.rng = () => (order.indexOf(type) + 0.5) / 6; tavern.step(0.05); s.rng = rng;
       if (s.event?.type === type) return true; s.event = null; } return false; }, type);
   await sim(1.5);
-  console.log('event', type, got, got ? await page.isVisible('#banner') : '');
+  assert.ok(got && await page.isVisible('#banner'), 'event ' + type);
   if (type === 'outage') await page.screenshot({ path: '/tmp/dark.png' });
 }
 await sim(800);
-console.log('phase:', await page.evaluate(() => tavern.state.phase), 'results:', await page.isVisible('#results'));
+assert.equal(await page.evaluate(() => tavern.state.phase), 'over');
+assert.ok(await page.isVisible('#results'), 'results shown');
 await page.screenshot({ path: '/tmp/p2results.png' });
 console.log('errors:', errors);
+assert.deepEqual(errors, []);
 await browser.close();
