@@ -40,6 +40,9 @@ export const HEARTH = { x: 9.3, z: -4.0 };          // relight lamps here
 export const barZ = x => -3.1 - ((x + 1.5) / 4) ** 2;  // curved counter
 export const BAR = Array.from({ length: 8 }, (_, i) => -5 + i);
 
+// Places on the counter where anything carried can be left for someone else.
+export const COUNTER = [-4, -2, 0, 2].map((x, i) => ({ id: 'bar' + i, x, z: barZ(x) }));
+
 export const TABLES = [[-3.8, 0.3], [0, 0.8], [8.6, -1.2], [-4, 4.4], [0, 4.8], [4.2, 2.8], [8.2, 3.2], [11.7, 3.4], [-2, 8.2], [3.2, 7.6]]
   .map(([x, z], i) => ({ id: i, x, z }));
 export const SEATS = TABLES.flatMap(t => [-1, 1].map(side => ({

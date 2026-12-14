@@ -20,12 +20,10 @@ export const OBJECTIVES = {
   },
   thief: {
     title: 'Ingredient Thief',
-    setup: () => ({ clean: false, done: 0 }),
+    setup: () => ({ done: 0 }),
     text: () => 'Take a Starflower while nobody is nearby, then hide it in the chest upstairs.',
     on(d, e, me) {
-      if (e.player !== me) return;
-      if (e.type === 'took' && e.ingredient === 'star') d.clean = e.unseen;
-      if (e.type === 'stashed' && e.ingredient === 'star' && d.clean) d.done = 1;
+      if (e.type === 'stashed' && e.player === me && e.ingredient === 'star' && e.clean) d.done = 1;
     },
     progress: d => [d.done, 1],
   },
@@ -91,7 +89,7 @@ export function wantsToStash(state, p, ingredient) {
 }
 
 // A thief's flower only counts if nobody saw it being taken.
-export const seenTaking = (state, p, item) => secretOf(state, p)?.id === 'thief' && item.id === 'star' && !item.unseen;
+export const seenTaking = (state, p, item) => secretOf(state, p)?.id === 'thief' && item.id === 'star' && !(item.unseen && item.by === p.id);
 
 export function updateObjectives(state) {
   for (const event of state.log.splice(0))

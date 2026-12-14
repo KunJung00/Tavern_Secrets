@@ -10,7 +10,7 @@ export function takeIngredient(state, player, id) {
   if (player.carry || state.stock[id] <= 0) return false;
   state.stock[id]--;
   const seenBy = witness(state, player);
-  player.carry = { type: 'ingredient', id, unseen: !seenBy };
+  player.carry = { type: 'ingredient', id, unseen: !seenBy, by: player.id };
   if (INGREDIENTS[id].rare && seenBy) notify(state, `${seenBy.name} saw you take the ${INGREDIENTS[id].name}.`, 'bad', player.id);
   emit(state, 'took', { player: player.id, ingredient: id, unseen: !seenBy });
   return true;
@@ -33,6 +33,29 @@ export function discard(state, player) {
   const { type, id } = player.carry;
   returnRare(state, type === 'drink' ? RECIPES[id].needs : [id]);
   player.carry = null;
+}
+
+export function give(state, player, other) {
+  if (!player.carry || other.carry) return false;
+  other.carry = player.carry;
+  player.carry = null;
+  if (state.botMind[other.id]) state.botMind[other.id].plan = null;
+  notify(state, `${player.name} handed you something.`, 'info', other.id);
+  return true;
+}
+
+export function putOnCounter(player, slot) {
+  if (!player.carry || slot.item) return false;
+  slot.item = player.carry;
+  player.carry = null;
+  return true;
+}
+
+export function takeFromCounter(player, slot) {
+  if (player.carry || !slot.item) return false;
+  player.carry = slot.item;
+  slot.item = null;
+  return true;
 }
 
 export const suppliesBlocked = state => state.event?.type === 'shortage';

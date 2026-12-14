@@ -29,7 +29,8 @@ export function chooseTask(state, bot) {
       if (goal === 'trouble' && c.regular === 'vex' && carry.id !== c.order) return true;
       return c.order === carry.id || RECIPES[carry.id].special;
     });
-    return match?.key ?? has('trash')?.key;
+    const spare = any(a => a.key.startsWith('counter:'));
+    return match?.key ?? spare?.key ?? has('trash')?.key;
   }
   if (carry?.type === 'ingredient') {
     if (wantsToStash(state, bot, carry.id) && mind.plan?.stash && has('stash')) return 'stash';
@@ -64,13 +65,17 @@ export function chooseTask(state, bot) {
   const planned = Object.values(state.botMind).map(m => m.plan?.drink).filter(Boolean);
   const brewing = state.stations.flatMap(s => [s.ready, s.brewing]).filter(Boolean);
   const carried = state.players.filter(p => p.carry?.type === 'drink').map(p => p.carry.id);
-  const supply = [...planned, ...brewing, ...carried];
+  const set = state.counter.map(c => c.item).filter(i => i?.type === 'drink').map(i => i.id);
+  const supply = [...planned, ...brewing, ...carried, ...set];
   const waiting = state.customers.filter(c => c.mode === 'waiting').sort((a, b) => a.patience - b.patience);
   const unmet = waiting.find(c => { const i = supply.indexOf(c.order); if (i < 0) return true; supply.splice(i, 1); return false; });
 
   // Grab finished drinks that match an order.
   const ready = state.stations.find(s => s.ready && waiting.some(c => c.order === s.ready || RECIPES[s.ready].special) && !claimed(state, bot, 'station:' + s.id));
   if (ready) return 'station:' + ready.id;
+
+  const left = state.counter.find(c => c.item?.type === 'drink' && waiting.some(w => w.order === c.item.id || RECIPES[c.item.id].special) && !claimed(state, bot, 'counter:' + c.id));
+  if (left) return has('counter:' + left.id)?.key ?? null;
 
   const order = any(a => a.label.startsWith('Take order'));
   if (order) return order.key;

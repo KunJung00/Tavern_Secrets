@@ -73,6 +73,7 @@ export class GameHUD {
         : { keg: 'Keg', mixer: 'Mixer', cauldron: 'Cauldron' }[def.type];
       tag(st.id, st.x, 1.7, st.z, html, st.ready ? 'ready' : 'label');
     }
+    for (const c of state.counter) if (c.item) tag(c.id, c.x, 1.55, c.z, icon(c.item), 'label');
     tag('supply', SUPPLY.x, 1.8, SUPPLY.z, '📦 Supplies', 'label');
     tag('basin', BASIN.x, 1.1, BASIN.z, '🫧 Wash', 'label');
     if (me.carry?.type === 'ingredient' && wantsToStash(state, me, me.carry.id) && !seenTaking(state, me, me.carry)) tag('stash', STASH.x, 1.2, STASH.z, '🤫 Hide here', 'ready');

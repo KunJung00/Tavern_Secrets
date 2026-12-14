@@ -54,6 +54,8 @@ const HELD = {
   ale: () => A.mug(), mead: () => A.stein(), wine: () => A.goblet(), brew: () => A.pitcher(),
 };
 
+export const heldModel = id => HELD[id]();
+
 export function setHeld(ch, item) {
   const key = item?.id ?? null;
   if (ch.heldKey === key) return;

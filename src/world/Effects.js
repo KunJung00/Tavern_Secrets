@@ -1,6 +1,7 @@
 // Things on the floor and tables that change during a round.
 import * as A from './assets.js';
 import { heightAt } from '../core/layout.js';
+import { heldModel } from '../entities/Character.js';
 
 const { THREE, mat, at, group, box } = A;
 
@@ -12,6 +13,7 @@ export class Effects {
   }
 
   make(kind) {
+    if (kind.startsWith('item:')) { const m = heldModel(kind.slice(5)); m.scale.setScalar(0.75); return m; }
     if (kind === 'magic' || kind === 'spill') {
       const m = new THREE.Mesh(this.splat, kind === 'magic' ? A.glow('#b257ff', 0.9) : mat('#c8a24a', { roughness: 0.2 }));
       m.scale.z = 0.7; return m;
@@ -30,6 +32,7 @@ export class Effects {
       if (s.dirty) want.set('d' + s.id, { kind: 'dirty', x: s.x + toTable, z: s.z, y: 0 });
       if (s.broken) want.set('b' + s.id, { kind: 'broken', x: s.x, z: s.z + 0.55, y: 0 });
     }
+    for (const c of state.counter) if (c.item) want.set('c' + c.id + c.item.id, { kind: 'item:' + c.item.id, x: c.x, z: c.z, y: 1.14 });
     for (const [key, w] of want) {
       if (this.items.has(key)) continue;
       const o = this.make(w.kind);

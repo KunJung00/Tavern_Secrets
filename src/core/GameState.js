@@ -1,5 +1,5 @@
 import { CONFIG, INGREDIENTS } from './config.js';
-import { STATIONS, SEATS } from './layout.js';
+import { STATIONS, SEATS, COUNTER } from './layout.js';
 
 const BOT_NAMES = ['Bram', 'Wren', 'Pip'];
 const STARTS = [[0, -1.6], [-2.5, -1.6], [2.5, -1.6], [-5.5, -1.0]];
@@ -35,6 +35,7 @@ export function createState(options = {}) {
     stock: Object.fromEntries(Object.entries(INGREDIENTS).map(([id, i]) => [id, i.rare ?? config.startStock])),
     starTimer: 0,
     spills: [],
+    counter: COUNTER.map(c => ({ ...c, item: null })),
     event: null,
     eventTimer: config.eventEvery[0],
     spawnTimer: 1,
