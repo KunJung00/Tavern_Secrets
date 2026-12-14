@@ -21,10 +21,10 @@ export class CameraController {
       this.box.y0 = Math.min(this.box.y0, v.y); this.box.y1 = Math.max(this.box.y1, v.y);
     }
   }
-  resize(width, height, topPad = 20, bottomPad = 50) {
+  resize(width, height, topPad = 20, bottomPad = 50, leftPad = 0) {
     const b = this.box;
-    const scale = Math.max((b.x1 - b.x0) / width, (b.y1 - b.y0) / Math.max(100, height - topPad - bottomPad));
-    const cx = (b.x0 + b.x1) / 2, cy = (b.y0 + b.y1) / 2 + (topPad - bottomPad) / 2 * scale;
+    const scale = Math.max((b.x1 - b.x0) / Math.max(100, width - leftPad), (b.y1 - b.y0) / Math.max(100, height - topPad - bottomPad));
+    const cx = (b.x0 + b.x1) / 2 - leftPad / 2 * scale, cy = (b.y0 + b.y1) / 2 + (topPad - bottomPad) / 2 * scale;
     Object.assign(this.camera, { left: cx - width * scale / 2, right: cx + width * scale / 2, top: cy + height * scale / 2, bottom: cy - height * scale / 2 });
     this.camera.updateProjectionMatrix();
   }

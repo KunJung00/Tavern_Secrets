@@ -68,3 +68,15 @@ kbd { background: #f6e6c4; color: #3a2214; border-radius: 4px; padding: 0 6px; f
 #book li span + span { opacity: .8; font-size: 12px; }
 #book:not([hidden]) ~ #toasts { right: 310px; }
 @media (max-width: 700px) { #book-toggle { top: 70px; right: 10px; } #book { top: 106px; width: 220px; } }
+#tip { left: 50%; bottom: 96px; transform: translateX(-50%); padding: 4px 12px; font-size: 13px; max-width: min(440px, 60vw); text-align: center; pointer-events: none; }
+.tag.table { font-size: 11px; color: #f6e6c4; background: #3a2214cc; border-radius: 8px; padding: 0 5px; }
+.row { display: flex; flex-wrap: wrap; justify-content: center; margin-top: 12px; }
+.row button { min-width: 0; font-size: 15px; }
+.steps { text-align: left; margin: 12px 0; padding-left: 22px; }
+.steps li { display: list-item; border: 0; }
+.card { max-height: calc(100vh - 32px); overflow: auto; }
+#story li { display: block; font-size: 13px; }
+#players { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px; }
+#players .player { border: 1px solid #b98a3e; border-radius: 8px; padding: 8px 10px; }
+@media (max-width: 700px) { #book-toggle { top: 82px; } #book { top: 118px; } #banner { top: auto; bottom: 250px; } #tip { display: none; } }
+@media (max-width: 700px) { #toasts { top: 122px; } }

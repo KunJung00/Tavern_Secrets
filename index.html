@@ -20,6 +20,7 @@
   <div id="mission"><button id="mission-toggle"></button><div id="mission-body"></div></div>
   <div id="stock" class="panel"></div>
   <div id="toasts"></div>
+  <div id="tip" class="panel" hidden></div>
   <div id="bottom"><div id="prompt" class="panel" hidden></div><div id="carry" class="panel"></div></div>
 </div>
 <div id="menu" class="screen">
@@ -40,9 +41,30 @@
     <label>Room code <input id="code" maxlength="5" autocomplete="off"></label>
     <button id="join">Join room</button>
     <p id="net-status" role="status"></p>
-    <h3>How to play</h3>
-    <p><kbd>WASD</kbd> move · <kbd>E</kbd> interact · <kbd>Q</kbd> show/hide mission · <kbd>R</kbd> recipes · <kbd>Esc</kbd> pause<br>Take an order, fetch ingredients, prepare the drink, serve it, then wash the mug.<br>Restock from the supply crates. Everyone has a secret mission.</p>
-    <ul class="recipes"></ul>
+    <div class="row"><button id="open-help" data-screen="help">How to play</button><button id="open-settings" data-screen="settings">Settings</button><button id="open-credits" data-screen="credits">Credits</button></div>
+  </div>
+</div>
+<div id="help" class="screen" hidden>
+  <div class="card"><h2>How to play</h2>
+    <p><kbd>WASD</kbd> move · <kbd>E</kbd> interact · <kbd>Q</kbd> mission · <kbd>R</kbd> recipes · <kbd>Esc</kbd> menu</p>
+    <ol class="steps"><li>Take an order from a guest showing ❗.</li><li>Fetch ingredients from the storage room.</li><li>Prepare the drink at its station.</li><li>Serve it, then wash the mug.</li></ol>
+    <p>Hand things to a coworker, or leave them on the counter. Restock from the supply crates. Everyone has a secret mission, and people notice.</p>
+    <ul class="recipes"></ul><button class="close">Back</button>
+  </div>
+</div>
+<div id="settings" class="screen" hidden>
+  <div class="card"><h2>Settings</h2>
+    <label>Sound effects <input type="range" id="set-sfx" min="0" max="1" step="0.1"></label>
+    <label>Music <input type="range" id="set-music" min="0" max="1" step="0.1"></label>
+    <label><input type="checkbox" id="set-shadows"> Shadows (turn off if the game is slow)</label>
+    <label><input type="checkbox" id="set-hints"> Show hints while playing</label>
+    <button class="close">Back</button>
+  </div>
+</div>
+<div id="credits" class="screen" hidden>
+  <div class="card"><h2>Credits</h2>
+    <p>Tavern Secrets</p><p>Built with three.js. All models are made from code and all sounds are synthesised.</p>
+    <button class="close">Back</button>
   </div>
 </div>
 <div id="lobby" class="screen" hidden>

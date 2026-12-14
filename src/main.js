@@ -2,6 +2,7 @@ import { Game } from './core/Game.js';
 import { CONFIG } from './core/config.js';
 import { showScreen, fillRecipeBook } from './ui/Screens.js';
 import { setupOnline } from './ui/Online.js';
+import { saveSettings } from './ui/Settings.js';
 
 const $ = id => document.getElementById(id);
 const fail = text => { $('error').textContent = text; $('error').hidden = false; };
@@ -26,6 +27,18 @@ try {
     if (!document.hidden) return;
     if (game.online) game.online.stop(); else if (!game.paused) game.togglePause(true);
   });
+  document.querySelectorAll('[data-screen]').forEach(b => { b.onclick = () => showScreen(b.dataset.screen); });
+  document.querySelectorAll('.close').forEach(b => { b.onclick = () => showScreen('menu'); });
+  for (const key of ['sfx', 'music', 'shadows', 'hints']) {
+    const input = $('set-' + key), box = input.type === 'checkbox';
+    input[box ? 'checked' : 'value'] = game.settings[key];
+    input.oninput = () => {
+      game.settings[key] = box ? input.checked : Number(input.value);
+      saveSettings(game.settings);
+      game.applySettings();
+    };
+  }
+  game.applySettings();
   showScreen('menu');
 
   let last = performance.now();

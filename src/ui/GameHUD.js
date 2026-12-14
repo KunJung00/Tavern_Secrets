@@ -1,5 +1,5 @@
 import { RECIPES, INGREDIENTS } from '../core/config.js';
-import { CONTAINERS, STATIONS, SUPPLY, BASIN, STASH, HEARTH, heightAt } from '../core/layout.js';
+import { CONTAINERS, STATIONS, SUPPLY, BASIN, STASH, HEARTH, TABLES, heightAt } from '../core/layout.js';
 import { openOrders } from '../systems/OrderSystem.js';
 import { satisfaction, reputation, cleanliness, damage } from '../systems/ScoringSystem.js';
 import { EVENTS } from '../systems/EventSystem.js';
@@ -27,7 +27,9 @@ export class GameHUD {
 
   toggleMission() { this.missionHidden = !this.missionHidden; }
 
-  update(state, prompt, project) {
+  update(state, prompt, project, tip = '') {
+    $('tip').hidden = !tip;
+    set($('tip'), tip ? '💡 ' + tip : '');
     const s = state.stats, me = state.players.find(p => p.id === this.me);
     set($('stats'), [['🪙', s.revenue, 'Revenue'], ['⭐', reputation(state) + '%', 'Reputation'], ['🙂', satisfaction(s) + '%', 'Satisfaction'],
       ['🧹', cleanliness(state) + '%', 'Cleanliness'], ['🔨', damage(state) + '%', 'Property damage'], ['✅', s.served, 'Served'], ['💢', s.lost, 'Lost']]
@@ -75,6 +77,7 @@ export class GameHUD {
       tag(st.id, st.x, 1.7, st.z, html, st.ready || st.stir > 0 ? 'ready' : 'label');
     }
     for (const c of state.counter) if (c.item) tag(c.id, c.x, 1.55, c.z, icon(c.item), 'label');
+    for (const t of TABLES) tag('t' + t.id, t.x, 0.55, t.z, 'T' + (t.id + 1), 'table');
     tag('supply', SUPPLY.x, 1.8, SUPPLY.z, '📦 Supplies', 'label');
     tag('basin', BASIN.x, 1.1, BASIN.z, '🫧 Wash', 'label');
     if (me.carry?.type === 'ingredient' && wantsToStash(state, me, me.carry.id) && !seenTaking(state, me, me.carry)) tag('stash', STASH.x, 1.2, STASH.z, '🤫 Hide here', 'ready');
@@ -83,13 +86,13 @@ export class GameHUD {
 
     for (const c of state.customers) {
       const key = 'c' + c.id, name = c.regular || c.kind === 'royal' ? `<small>${customerName(c)}</small>` : '';
-      if (c.brawling) tag(key, c.x, 2.0, c.z, '💥', 'bubble');
-      else if (c.drunk) tag(key, c.x, 2.0, c.z, '🥴', 'bubble');
-      else if (c.mode === 'ordering') tag(key, c.x, 2.0, c.z, '❗' + name + bar(c.patience), 'bubble');
-      else if (c.mode === 'waiting') tag(key, c.x, 2.0, c.z, RECIPES[c.order].icon + name + bar(c.patience), 'bubble');
-      else if (c.mode === 'leaving' && c.angry) tag(key, c.x, 2.0, c.z, '💢', 'bubble');
+      if (c.brawling) tag(key, c.x, 2.3, c.z, '💥', 'bubble');
+      else if (c.drunk) tag(key, c.x, 2.3, c.z, '🥴', 'bubble');
+      else if (c.mode === 'ordering') tag(key, c.x, 2.3, c.z, '❗' + name + bar(c.patience), 'bubble');
+      else if (c.mode === 'waiting') tag(key, c.x, 2.3, c.z, RECIPES[c.order].icon + name + bar(c.patience), 'bubble');
+      else if (c.mode === 'leaving' && c.angry) tag(key, c.x, 2.3, c.z, '💢', 'bubble');
     }
-    for (const p of state.players) tag(p.id, p.x, 1.95, p.z, p === me ? '▼' : p.name, p === me ? 'me' : 'mate');
+    for (const p of state.players) tag(p.id, p.x, 2.3, p.z, p === me ? '▼' : p.name, p === me ? 'me' : 'mate');
     for (const [key, el] of this.tags) if (!seen.has(key)) { el.remove(); this.tags.delete(key); }
   }
 

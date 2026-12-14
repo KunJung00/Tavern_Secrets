@@ -2,9 +2,9 @@ import * as A from './assets.js';
 import * as P from './props.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createCharacter } from '../entities/Character.js';
-import { BOUNDS, CONTAINERS, STATIONS, TABLES, SEATS, TRASH, BASIN, ENTRANCE, UPPER, STAIRS, PARTITIONS, BAR, barZ } from '../core/layout.js';
+import { BOUNDS, CONTAINERS, STATIONS, TABLES, SEATS, TRASH, BASIN, ENTRANCE, UPPER, STAIRS, PARTITIONS, BAR, barZ, COUNTER, SUPPLY, HEARTH } from '../core/layout.js';
 
-const { THREE, box, cyl, group, at } = A;
+const { THREE, box, cyl, group, at, add } = A;
 const { TIMBER, RED } = P;
 // Merge static meshes by material to keep draw calls low.
 function bake(root) {
@@ -182,8 +182,10 @@ function halos(parent, spots) {
 
 export function buildWorld(scene) {
   floor(scene, 1.9, 0.5, -7, 14, -5, 10, 0, ['#7a4a32', '#86533a', '#6e422e', '#7f4c33']);   // hall planks
-  floor(scene, 1, 1, -14, -7, -10, 10, 0, ['#7b6f74', '#86797c', '#6f656c']);                // kitchen + storage
-  floor(scene, 1, 1, -7, 4, -10, -5, 0, ['#75686b', '#6c6064', '#7f7174']);                  // behind the bar
+  floor(scene, 1, 1, -14, -7, -10, -2, 0, ['#6f8079', '#7a8b83', '#647269']);                 // kitchen: green slate
+  floor(scene, 1, 1, -14, -7, -2, 1, 0, ['#7b6f74', '#86797c', '#6f656c']);                   // corridor: grey
+  floor(scene, 1, 1, -14, -7, 1, 10, 0, ['#8a7458', '#967f62', '#7d694f']);                   // storage: sandstone
+  floor(scene, 1, 1, -7, 4, -10, -5, 0, ['#5b4a68', '#665373', '#53445f']);                   // behind the bar: plum
   floor(scene, 1.9, 0.5, UPPER.x0, UPPER.x1, UPPER.z0, UPPER.z1, UPPER.y, ['#8a5638', '#7b4b32', '#935e3c'], 0.15);
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), new THREE.MeshStandardMaterial({ color: '#262a4a', roughness: 1 }));
   ground.rotation.x = -Math.PI / 2; ground.position.y = -1.62; ground.receiveShadow = true; scene.add(ground);
@@ -200,6 +202,9 @@ export function buildWorld(scene) {
   for (const [x, z] of posts) at(root, A.lanternPost(), x, 0, z, 0.3);
   const wallLamps = [[-12.9, 2.4, -9.7], [-5.9, 3.4, -9.7], [4.6, 1.6, -5], [13.6, 1.6, -5], [8.2, 3.9, -9.8], [-13.8, 1.8, 0], [-13.8, 1.3, 5]];
   for (const [x, y, z] of wallLamps) at(root, A.lantern(), x, y - 0.3, z + 0.1, 0, 0.9);
+  // A thin gold ring marks everything that can be used; decoration has none.
+  for (const t of [...CONTAINERS, ...STATIONS, TRASH, BASIN, SUPPLY, HEARTH, ...COUNTER])
+    add(root, new THREE.TorusGeometry(0.6, 0.025, 4, 24), A.gold(), [t.x, 0.03, t.z], [Math.PI / 2, 0, 0]);
   scene.add(bake(root));
 
   const chand = A.chandelier(); chand.position.set(-0.7, 4.3, -5.5); chand.scale.setScalar(1.35); scene.add(chand);

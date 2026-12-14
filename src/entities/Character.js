@@ -32,7 +32,9 @@ export function createCharacter(kind) {
   if (L.hat) { cyl(body, 0.45, 0.45, 0.05, L.hat, [0, 1.52, 0], 10); add(body, new THREE.ConeGeometry(0.28, 0.6, 8), L.hat, [0, 1.83, 0]); }
   if (L.hood) add(body, new THREE.ConeGeometry(0.4, 0.45, 7), L.hood, [0, 1.6, -0.08], [-0.25, 0, 0]);
   const hands = group(); hands.position.set(0, 0.85, 0.45); body.add(hands);
-  root.scale.setScalar(L.s);
+  if (kind === 'player' || L.apron)     // staff stand on a ring of their own colour
+    add(root, new THREE.RingGeometry(0.34, 0.46, 20).rotateX(-Math.PI / 2), A.glow(L.apron ?? '#ffd45e', 0.8), [0, 0.05, 0]).castShadow = false;
+  root.scale.setScalar(L.s * 1.18);
   return { root, body, legs, arms, hands, held: null };
 }
 
@@ -44,7 +46,8 @@ export function animate(ch, { x, z, facing }, mode, time) {
   const walk = mode === 'walk' || fight, sit = mode === 'sit' || mode === 'drink';
   const swing = walk ? Math.sin(time * 11) * 0.7 : 0;
   ch.legs.forEach((l, i) => { l.rotation.x = sit ? -1.4 : (i ? -swing : swing); });
-  ch.arms.forEach((a, i) => { a.rotation.x = ch.held ? -1.2 : mode === 'drink' && i ? -1.5 - Math.sin(time * 4) * 0.4 : (i ? swing : -swing); });
+  ch.body.rotation.x = mode === 'work' ? 0.22 : 0;
+  ch.arms.forEach((a, i) => { a.rotation.x = mode === 'work' ? -1.1 - Math.sin(time * 18 + i * 3) * 0.5 : ch.held ? -1.2 : mode === 'drink' && i ? -1.5 - Math.sin(time * 4) * 0.4 : (i ? swing : -swing); });
   ch.body.position.y = sit ? 0.12 : walk ? Math.abs(Math.sin(time * 11)) * 0.06 : Math.sin(time * 2 + x) * 0.012;
 }
 
