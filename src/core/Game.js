@@ -1,4 +1,4 @@
-import { THREE } from '../world/assets.js';
+import { THREE, free } from '../world/assets.js';
 import { buildWorld } from '../world/TavernWorld.js';
 import { CameraController } from '../world/CameraController.js';
 import { createCharacter, animate, setHeld } from '../entities/Character.js';
@@ -46,15 +46,22 @@ export class Game {
     this.state = createState(options);
     assignObjectives(this.state);
     this.effects.clear();
-    for (const ch of this.characters.values()) this.scene.remove(ch.root);
-    this.characters.clear();
+    this.removeCharacters();
     this.hud.clear();
     this.held.clear();
     this.paused = false;
     showScreen(null);
   }
 
-  quit() { this.effects.clear(); this.setDark(false); for (const ch of this.characters.values()) this.scene.remove(ch.root); this.characters.clear(); this.state = null; this.hud.clear(); showScreen('menu'); }
+  quit() { this.effects.clear(); this.setDark(false); this.removeCharacters(); this.state = null; this.hud.clear(); showScreen('menu'); }
+
+  removeCharacter(key) {
+    const { root } = this.characters.get(key);
+    this.scene.remove(root); free(root);
+    this.characters.delete(key);
+  }
+
+  removeCharacters() { for (const key of this.characters.keys()) this.removeCharacter(key); }
 
   togglePause(force) {
     if (!this.state || this.state.phase === 'over') return;
@@ -99,7 +106,7 @@ export class Game {
       setHeld(ch, c.mode === 'drinking' ? { id: c.order } : null);
       animate(ch, c, mode, this.time);
     }
-    for (const [key, ch] of this.characters) if (!alive.has(key)) { this.scene.remove(ch.root); this.characters.delete(key); }
+    for (const key of this.characters.keys()) if (!alive.has(key)) this.removeCharacter(key);
   }
 
   // Advance the simulation; split from rendering so tests can step it.

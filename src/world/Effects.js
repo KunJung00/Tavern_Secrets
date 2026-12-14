@@ -36,8 +36,8 @@ export class Effects {
       o.position.set(w.x, w.y + heightAt(w.x, w.z), w.z);
       this.root.add(o); this.items.set(key, o);
     }
-    for (const [key, o] of this.items) if (!want.has(key)) { this.root.remove(o); this.items.delete(key); }
+    for (const [key, o] of this.items) if (!want.has(key)) { this.root.remove(o); A.free(o, this.splat); this.items.delete(key); }
   }
 
-  clear() { this.root.clear(); this.items.clear(); }
+  clear() { A.free(this.root, this.splat); this.root.clear(); this.items.clear(); }
 }

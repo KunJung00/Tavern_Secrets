@@ -29,6 +29,9 @@ const group = () => new THREE.Group();
 const at = (g, child, x, y, z, ry = 0, s = 1) => { child.position.set(x, y, z); child.rotation.y = ry; child.scale.setScalar(s); g.add(child); return child; };
 const rnd = (() => { let s = 7; return () => (s = (s * 16807) % 2147483647) / 2147483647; })();
 
+// Frees GPU geometry of something removed for good. Materials are cached and shared, so they stay.
+const free = (root, keep) => root.traverse(o => { if (o.isMesh && o.geometry !== keep) o.geometry.dispose(); });
+
 // ---------- furniture ----------
 function roundTable() {
   const g = group();
@@ -477,4 +480,4 @@ function treasure() {
 }
 
 
-export { THREE, mat, glow, glass, iron, gold, add, box, cyl, ball, torus, lathe, group, at, roundTable, longTable, squareTable, chair, stool, bench, barCounter, barCorner, backBar, pantryShelf, kegStand, mug, stein, goblet, tumbler, pitcher, flask, tallPotion, conePotion, vials, rarePotion, bread, cheese, steak, ham, fish, mushrooms, fruits, pumpkin, sausages, vegetables, herbs, sack, cauldron, oven, pan, pot, cuttingBoard, barrel, barrelStack, crate, produceCrate, chest, lantern, lanternPost, candles, candelabra, chandelier, banner, rug, plant, treasure };
+export { free, THREE, mat, glow, glass, iron, gold, add, box, cyl, ball, torus, lathe, group, at, roundTable, longTable, squareTable, chair, stool, bench, barCounter, barCorner, backBar, pantryShelf, kegStand, mug, stein, goblet, tumbler, pitcher, flask, tallPotion, conePotion, vials, rarePotion, bread, cheese, steak, ham, fish, mushrooms, fruits, pumpkin, sausages, vegetables, herbs, sack, cauldron, oven, pan, pot, cuttingBoard, barrel, barrelStack, crate, produceCrate, chest, lantern, lanternPost, candles, candelabra, chandelier, banner, rug, plant, treasure };

@@ -58,6 +58,7 @@ export function setHeld(ch, item) {
   const key = item?.id ?? null;
   if (ch.heldKey === key) return;
   ch.heldKey = key;
+  A.free(ch.hands);
   ch.hands.clear();
   ch.held = key;
   if (key) at(ch.hands, HELD[key](), 0, 0, 0, 0, 0.75);
