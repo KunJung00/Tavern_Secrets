@@ -1,4 +1,3 @@
 node_modules/
-dist/
-tavern-secrets.html
+/tavern-secrets.html
 *.zip
