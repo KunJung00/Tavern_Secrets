@@ -70,7 +70,9 @@ test('a round ends for everyone at the same time and returns to the lobby', asyn
   await a.until(() => a.last('lobby')?.players[1]?.ready);
   a.send({ t: 'start' });
   await a.until(() => a.last('state'));
-  server.rooms.get(code).state.phaseTime = 0.1;
+  const room = server.rooms.get(code);
+  await a.until(() => room.state.phase === 'open');   // phaseTime set during prep is overwritten when the round opens
+  room.state.phaseTime = 0.1;
   for (const c of [a, b]) {
     await c.until(() => c.last('state')?.state.phase === 'over');
     assert.equal(Object.keys(c.last('state').state.secrets).length, 2);
