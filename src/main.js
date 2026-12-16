@@ -8,6 +8,18 @@ const $ = id => document.getElementById(id);
 const fail = text => { $('error').textContent = text; $('error').hidden = false; };
 addEventListener('error', e => fail('Something went wrong: ' + e.message));
 
+// Title splash over the menu: leaves on a click, a key, or by itself. The key that skips it goes no further.
+const splash = $('splash');
+const skipKey = e => { e.stopImmediatePropagation(); e.preventDefault(); endSplash(); };
+const endSplash = () => {
+  removeEventListener('keydown', skipKey, true);
+  splash.classList.add('out');
+  setTimeout(() => splash.remove(), 500);
+};
+addEventListener('keydown', skipKey, true);
+splash.addEventListener('click', endSplash);
+requestAnimationFrame(() => setTimeout(endSplash, 3500));   // count from the first frame, not from before the slow WebGL setup
+
 try {
   const game = new Game($('view'));
   fillRecipeBook();

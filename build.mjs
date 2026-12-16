@@ -7,7 +7,7 @@ const js = out.outputFiles[0].text.replaceAll('</script', '<\\/script');
 const html = readFileSync('index.html', 'utf8')
   .replace(/<script type="importmap">.*?<\/script>\r?\n/s, '')
   .replace('<link rel="stylesheet" href="style.css">', () => `<style>\n${readFileSync('style.css', 'utf8')}</style>`)
-  .replace('src="assets/logo.webp"', () => `src="data:image/webp;base64,${readFileSync('assets/logo.webp', 'base64')}"`)
+  .replace(/src="(assets\/[\w-]+\.webp)"/g, (_, file) => `src="data:image/webp;base64,${readFileSync(file, 'base64')}"`)
   .replace('<script type="module" src="src/main.js"></script>', () => `<script>${js}</script>`);
 mkdirSync('dist', { recursive: true });
 writeFileSync('dist/tavern-secrets.html', html);
