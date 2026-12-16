@@ -22,6 +22,10 @@ await b.fill('#name', 'Bo'); await b.fill('#code', (await a.textContent('#lobby-
 await until(b, "document.querySelectorAll('#roster li').length === 2");
 await b.click('#ready');
 await until(a, "document.getElementById('roster').textContent.includes('Bo — ready')");
+// Losing the connection in the lobby (here: a reload) keeps the seat and the ready state.
+await b.reload();
+await until(b, "document.getElementById('roster').textContent.includes('Bo (you) — ready') && !document.getElementById('lobby').hidden");
+await until(a, "document.getElementById('roster').textContent.includes('Bo — ready') && !document.getElementById('roster').textContent.includes('disconnected')");
 await a.click('#begin');
 for (const p of [a, b]) await until(p, "tavern.state && !document.getElementById('hud').hidden");
 assert.equal(await b.evaluate(() => tavern.me), 'p2');

@@ -32,6 +32,7 @@ export function createState(options = {}) {
     customers: [],
     seats: SEATS.map(s => ({ ...s, taken: false, dirty: false, broken: false })),
     stations: STATIONS.map(s => ({ ...s, contents: [], brewing: null, timer: 0, ready: null })),
+    used: {},                    // ingredients that went into served drinks and have not been restocked yet
     stock: Object.fromEntries(Object.entries(INGREDIENTS).map(([id, i]) => [id, i.rare ?? config.startStock])),
     starTimer: 0,
     spills: [],
@@ -49,6 +50,15 @@ export function createState(options = {}) {
   }, rng);
 }
 
+// An item as shown to someone. Who took it, and whether they were seen, is only for the person who took it.
+const itemFor = (item, playerId) => !item || item.by === undefined || item.by === playerId ? item : { type: item.type, id: item.id };
+const carryFor = (p, playerId) => {
+  if (!p.carry) return p;
+  if (p.id !== playerId) return { ...p, carry: { type: p.carry.type, id: p.carry.id } };
+  const carry = itemFor(p.carry, playerId);
+  return carry === p.carry ? p : { ...p, carry: { ...carry, by: 'someone' } };
+};
+
 // What one player is allowed to know. Everyone's mission is revealed once the night is over.
 export function viewFor(state, playerId) {
   const over = state.phase === 'over';
@@ -57,7 +67,8 @@ export function viewFor(state, playerId) {
     ...open,
     secrets: over ? secrets : { [playerId]: secrets[playerId] },
     secretActs: over ? secretActs : [],
-    players: state.players.map(p => p.id === playerId || !p.carry ? p : { ...p, carry: { type: p.carry.type, id: p.carry.id } }),
+    players: state.players.map(p => carryFor(p, playerId)),
+    counter: state.counter.map(c => ({ ...c, item: itemFor(c.item, playerId) })),
     customers: state.customers.map(({ saboteurs, path, ...c }) => c),
     messages: state.messages.filter(m => !m.to || m.to === playerId),
   };
