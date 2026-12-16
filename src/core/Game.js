@@ -1,4 +1,5 @@
 import { THREE, free } from '../world/assets.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { buildWorld } from '../world/TavernWorld.js';
 import { CameraController } from '../world/CameraController.js';
 import { createCharacter, animate, setHeld } from '../entities/Character.js';
@@ -27,6 +28,10 @@ export class Game {
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color('#171628');
+    const pmrem = new THREE.PMREMGenerator(this.renderer);   // soft reflections, so iron and bronze read as metal
+    this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    this.scene.environmentIntensity = 0.16;
+    pmrem.dispose();
     this.setDark = buildWorld(this.scene);
     this.effects = new Effects(this.scene);
     this.view = new CameraController();

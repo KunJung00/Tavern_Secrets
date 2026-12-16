@@ -66,5 +66,5 @@ export function setHeld(ch, item) {
   A.free(ch.hands);
   ch.hands.clear();
   ch.held = key;
-  if (key) at(ch.hands, HELD[key](), 0, 0, 0, 0, 0.75);
+  if (key) at(ch.hands, A.bake(HELD[key]()), 0, 0, 0, 0, 0.75);
 }
