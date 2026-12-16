@@ -8,6 +8,7 @@ const html = readFileSync('index.html', 'utf8')
   .replace(/<script type="importmap">.*?<\/script>\r?\n/s, '')
   .replace('<link rel="stylesheet" href="style.css">', () => `<style>\n${readFileSync('style.css', 'utf8')}</style>`)
   .replace(/src="(assets\/[\w-]+\.webp)"/g, (_, file) => `src="data:image/webp;base64,${readFileSync(file, 'base64')}"`)
+  .replace('href="assets/favicon.png"', () => `href="data:image/png;base64,${readFileSync('assets/favicon.png', 'base64')}"`)
   .replace('<script type="module" src="src/main.js"></script>', () => `<script>${js}</script>`);
 mkdirSync('dist', { recursive: true });
 writeFileSync('dist/tavern-secrets.html', html);
