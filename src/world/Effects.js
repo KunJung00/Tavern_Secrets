@@ -13,13 +13,13 @@ export class Effects {
 
   make(kind) {
     if (kind === 'magic' || kind === 'spill') {
-      const m = new THREE.Mesh(this.splat, kind === 'magic' ? A.glow('#b257ff', 0.9) : mat('#c8a24a', { roughness: 0.2 }));
+      const m = new THREE.Mesh(this.splat, kind === 'magic' ? mat('#b257ff', { emissive: '#b257ff', emissiveIntensity: 0.9 }) : mat('#c8a24a', { roughness: 0.2 }));
       m.scale.z = 0.7; return m;
     }
     const g = group();
     if (kind === 'dirty') { at(g, A.mug(), 0, 0.87, 0, 0, 0.7).rotation.z = 1.3; at(g, A.pan(), 0.1, 0.87, 0.2, 0, 0.45); }
-    else for (let i = 0; i < 4; i++) box(g, 0.55, 0.08, 0.1, '#b17a46', [Math.cos(i * 2) * 0.25, 0.1 + i * 0.04, Math.sin(i * 2) * 0.25], [0, i * 1.3, 0.2]);
-    return g;
+    else for (let i = 0; i < 4; i++) box(g, 0.55, 0.08, 0.1, A.S.wood('#9a6638'), [Math.cos(i * 2) * 0.25, 0.1 + i * 0.04, Math.sin(i * 2) * 0.25], [0, i * 1.3, 0.2]);
+    return A.bake(g);
   }
 
   update(state) {

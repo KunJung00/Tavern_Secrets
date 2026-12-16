@@ -58,7 +58,8 @@ export function setHeld(ch, item) {
   const key = item?.id ?? null;
   if (ch.heldKey === key) return;
   ch.heldKey = key;
+  ch.hands.traverse(o => { if (o.isMesh) o.geometry.dispose(); });
   ch.hands.clear();
   ch.held = key;
-  if (key) at(ch.hands, HELD[key](), 0, 0, 0, 0, 0.75);
+  if (key) at(ch.hands, A.bake(HELD[key]()), 0, 0, 0, 0, 0.75);
 }
