@@ -34,6 +34,7 @@ export function serve(state, player, customer) {
   state.stats.served++;
   state.stats.satisfactionSum += Math.round(50 + 50 * customer.patience) + (special ? 20 : 0);
   player.served++;
+  for (const need of RECIPES[id].needs) state.used[need] = (state.used[need] ?? 0) + 1;
   award(player, 'serve');
   player.carry = null;
   customer.mode = 'drinking';

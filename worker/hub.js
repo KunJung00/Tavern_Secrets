@@ -1,7 +1,7 @@
 // One Durable Object holds every room, like server/index.js does in Node: same protocol, same Room class.
 // Rooms live in memory; if the object is evicted or redeployed, running rounds end.
 import { DurableObject } from 'cloudflare:workers';
-import { Room } from '../server/room.js';
+import { Room, makeSpace } from '../server/room.js';
 
 const TICK = 1 / 30, SEND_EVERY = 2;              // simulate at 30 Hz, send at 15 Hz
 const MAX_ROOMS = 100, MAX_PER_SECOND = 80, ROOM_IDLE = 90, MAX_PAYLOAD = 1024;
@@ -43,19 +43,23 @@ export class Hub extends DurableObject {
       try { msg = JSON.parse(raw); } catch { return; }
       if (!msg || typeof msg.t !== 'string') return;
       if (member) {
-        if (msg.t === 'leave') { room.leave(member); room = member = null; }
+        if (msg.t === 'leave') {
+          room.leave(member);
+          if (!room.members.length) this.rooms.delete(room.code);
+          room = member = null;
+        }
         else room.handle(member, msg);
         return;
       }
       let target, result;
       if (msg.t === 'create') {
-        if (this.rooms.size >= MAX_ROOMS) return send({ t: 'error', text: 'The server is full.' });
+        if (!makeSpace(this.rooms, MAX_ROOMS)) return send({ t: 'error', text: 'The server is full.' });
         target = new Room(this.newCode());
         this.rooms.set(target.code, target);
         result = target.join(msg.name, send);
         this.startLoop();
       } else if (msg.t === 'join' || msg.t === 'rejoin') {
-        target = this.rooms.get(String(msg.code ?? '').toUpperCase());
+        target = this.rooms.get(typeof msg.code === 'string' ? msg.code.toUpperCase() : '');
         if (!target) return send({ t: 'error', text: 'No room with that code.', gone: msg.t === 'rejoin' });
         result = msg.t === 'join' ? target.join(msg.name, send) : target.rejoin(msg.token, send);
       } else return;

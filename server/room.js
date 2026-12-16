@@ -7,11 +7,21 @@ import { perform } from '../src/systems/InteractionSystem.js';
 
 export const MAX_PLAYERS = 4;
 const INPUT_TIMEOUT = 0.6;   // a silent client stops walking
+export const LOBBY_GRACE = 45;   // seconds a seat outside a round waits for its owner to reconnect
 const MINUTES = [3, 10, 15, 20];
 
 // Names end up in HTML on other people's screens, so only letters, digits, space, _ and - survive.
-export const cleanName = v => String(v ?? '').replace(/[^\p{L}\p{M}\p{N} _-]/gu, '').trim().slice(0, 16) || 'Player';
-const axis = v => Math.sign(Number(v) || 0);
+export const cleanName = v => (typeof v === 'string' ? v : '').replace(/[^\p{L}\p{M}\p{N} _-]/gu, '').trim().slice(0, 16) || 'Player';
+const axis = v => typeof v === 'number' ? Math.sign(v) || 0 : 0;
+
+// True if a new room fits. A full server first gives up the room that has had nobody connected for longest.
+export function makeSpace(rooms, max) {
+  if (rooms.size < max) return true;
+  let oldest = null;
+  for (const room of rooms.values())
+    if (!room.members.some(m => m.send) && (!oldest || room.idle > oldest.idle)) oldest = room;
+  return !!oldest && rooms.delete(oldest.code);
+}
 
 export class Room {
   constructor(code, stateOptions = {}) {
@@ -41,6 +51,7 @@ export class Room {
     if (!member) return { error: 'That seat is no longer available.' };
     member.send = send;
     member.silent = 0;
+    member.away = 0;
     this.welcome(member);
     const player = this.playerOf(member);
     if (player && this.playing) {
@@ -62,7 +73,10 @@ export class Room {
     if (player && this.playing) {
       player.isBot = true;
       this.announce(`${member.name} lost connection. A helper takes over.`);
-    } else this.leave(member);
+    } else {
+      member.away = 0;
+      this.lobby();
+    }
   }
 
   leave(member) {
@@ -110,7 +124,11 @@ export class Room {
 
   tick(dt) {
     this.idle = this.members.some(m => m.send) ? 0 : this.idle + dt;
-    if (!this.playing) return;
+    if (!this.playing) {
+      const gone = this.members.filter(m => !m.send && (m.away = (m.away ?? 0) + dt) > LOBBY_GRACE);
+      for (const m of gone) this.leave(m);
+      return;
+    }
     const inputs = {};
     for (const m of this.members) {
       m.silent += dt;

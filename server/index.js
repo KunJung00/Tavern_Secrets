@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { randomInt } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 import { WebSocketServer } from 'ws';
-import { Room } from './room.js';
+import { Room, makeSpace } from './room.js';
 
 const TICK = 1 / 30, SEND_EVERY = 2;              // simulate at 30 Hz, send at 15 Hz
 const MAX_ROOMS = 100, MAX_PER_SECOND = 80, ROOM_IDLE = 90;
@@ -36,18 +36,22 @@ export function serve({ port = 8080, page = new URL('../dist/tavern-secrets.html
       try { msg = JSON.parse(raw); } catch { return; }
       if (!msg || typeof msg.t !== 'string') return;
       if (member) {
-        if (msg.t === 'leave') { room.leave(member); room = member = null; }
+        if (msg.t === 'leave') {
+          room.leave(member);
+          if (!room.members.length) rooms.delete(room.code);
+          room = member = null;
+        }
         else room.handle(member, msg);
         return;
       }
       let target, result;
       if (msg.t === 'create') {
-        if (rooms.size >= MAX_ROOMS) return send({ t: 'error', text: 'The server is full.' });
+        if (!makeSpace(rooms, MAX_ROOMS)) return send({ t: 'error', text: 'The server is full.' });
         target = new Room(newCode(), stateOptions);
         rooms.set(target.code, target);
         result = target.join(msg.name, send);
       } else if (msg.t === 'join' || msg.t === 'rejoin') {
-        target = rooms.get(String(msg.code ?? '').toUpperCase());
+        target = rooms.get(typeof msg.code === 'string' ? msg.code.toUpperCase() : '');
         if (!target) return send({ t: 'error', text: 'No room with that code.', gone: msg.t === 'rejoin' });
         result = msg.t === 'join' ? target.join(msg.name, send) : target.rejoin(msg.token, send);
       } else return;

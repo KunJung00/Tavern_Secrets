@@ -71,7 +71,11 @@ export function restock(state, player, id) {
   state.stock[id] += state.config.restockAmount;
   state.stats.revenue = Math.max(0, state.stats.revenue - state.config.restockCost);
   player.carry = null;
-  award(player, 'restock');
+  // Only replacing what guests actually drank is work; anything else could be repeated for points forever.
+  if (state.used[id] > 0) {
+    state.used[id] = Math.max(0, state.used[id] - state.config.restockAmount);
+    award(player, 'restock');
+  }
   notify(state, `Restocked ${INGREDIENTS[id].name} (-${state.config.restockCost} gold).`, 'good', player.id);
   return true;
 }
