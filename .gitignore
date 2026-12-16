@@ -2,3 +2,4 @@ node_modules/
 /tavern-secrets.html
 *.zip
 .wrangler/
+dist/before-after.png
