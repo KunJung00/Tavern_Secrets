@@ -19,10 +19,13 @@
   "type": "module",
   "dependencies": {
     "three": "^0.187.0",
-    "ws": "^8.23.2"
+    "ws": "^8.23.4"
   },
   "devDependencies": {
     "esbuild": "^0.28.2",
     "playwright": "^1.66.0"
+  },
+  "overrides": {
+    "ws": "$ws"
   }
 }

@@ -5,12 +5,14 @@ import { Room, makeSpace } from '../server/room.js';
 
 const TICK = 1 / 30, SEND_EVERY = 2;              // simulate at 30 Hz, send at 15 Hz
 const MAX_ROOMS = 100, MAX_PER_SECOND = 80, ROOM_IDLE = 90, MAX_PAYLOAD = 1024;
+const MAX_PER_ADDRESS = 16;                        // open connections; a household or a class shares one address
 const LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
 
 export class Hub extends DurableObject {
   rooms = new Map();
   loop = null;
   n = 0;
+  addresses = new Map();   // address -> open connections
 
   newCode() {
     let code;
@@ -31,7 +33,11 @@ export class Hub extends DurableObject {
     }, TICK * 1000);
   }
 
-  fetch() {
+  fetch(req) {
+    const address = req.headers.get('CF-Connecting-IP') || '';
+    const open = this.addresses.get(address) || 0;
+    if (address && open >= MAX_PER_ADDRESS) return new Response(null, { status: 429 });
+    this.addresses.set(address, open + 1);
     const [client, socket] = Object.values(new WebSocketPair());
     socket.accept();
     let room = null, member = null, count = 0;
@@ -66,7 +72,16 @@ export class Hub extends DurableObject {
       if (result.error) return send({ t: 'error', text: result.error, gone: msg.t === 'rejoin' });
       room = target; member = result.member;
     });
+    let gone = false;
+    const release = () => {
+      if (gone) return;
+      gone = true;
+      const left = this.addresses.get(address) - 1;
+      if (left > 0) this.addresses.set(address, left); else this.addresses.delete(address);
+    };
+    socket.addEventListener('error', release);
     socket.addEventListener('close', () => {
+      release();
       clearInterval(reset);
       if (member && member.send === send) room.drop(member);   // a newer connection may already have taken over this seat
     });
