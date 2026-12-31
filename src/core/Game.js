@@ -92,9 +92,10 @@ export class Game {
     this.held.clear();
     this.paused = false;
     showScreen(null);
+    globalThis.GameAnalytics?.start({ mode: this.online ? 'online' : 'solo' });
   }
 
-  quit() { this.online = null; this.effects.clear(); this.setDark(false); this.removeCharacters(); this.state = null; this.hud.clear(); showScreen('menu'); }
+  quit() { globalThis.GameAnalytics?.end('quit'); this.online = null; this.effects.clear(); this.setDark(false); this.removeCharacters(); this.state = null; this.hud.clear(); showScreen('menu'); }
 
   removeCharacter(key) {
     const { root } = this.characters.get(key);
@@ -176,7 +177,7 @@ export class Game {
       updateRound(this.state, this.input(), dt);
     }
     for (const m of this.state.messages.splice(0)) this.message(m);
-    if (this.state.phase === 'over') showResults(this.state);
+    if (this.state.phase === 'over') this.finish(this.state);
   }
 
   message(m) {
@@ -190,8 +191,10 @@ export class Game {
     const wasOver = this.state.phase === 'over';
     this.state = this.online.merge(this.state, view, me);
     for (const m of view.messages) this.message(m);
-    if (view.phase === 'over' && !wasOver) { this.paused = false; showResults(view); }
+    if (view.phase === 'over' && !wasOver) { this.paused = false; this.finish(view); }
   }
+
+  finish(state) { globalThis.GameAnalytics?.end('finished'); showResults(state); }
 
   render() {
     if (this.state) {
